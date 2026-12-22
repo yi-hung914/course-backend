@@ -44,6 +44,16 @@ export function locateGrid(ctx, w, h) {
   }
 }
 
+export function needsScoreRetry(raw) {
+  return !isScore(raw.replace(/[°＊*※]+$/, ""));
+}
+
+export function scoreScales(width, height) {
+  const scale = Math.round(24000 / width) / 10;
+  if (height <= width * .04) return [scale];
+  return [...new Set([scale, Math.max(1, Math.round(scale)), Math.max(1, Math.round(scale * .75))])];
+}
+
 export async function readGrid(img, worker) {
   const canvas = document.createElement("canvas");
   canvas.width = img.width;
@@ -104,21 +114,26 @@ export async function readGrid(img, worker) {
       numeric.height = 100;
       await worker.setParameters({tessedit_pageseg_mode:"7",tessedit_char_whitelist:"0123456789"});
       for (const [i, fields] of cells.entries()) {
-        if (/\d|[一-龥PF]/.test(fields[7])) continue;
-        nc.fillStyle = "white";
-        nc.fillRect(0,0,numeric.width,numeric.height);
+        if (!needsScoreRetry(fields[7])) continue;
         const {top,height} = batch[i];
         const center = Math.round((x[8]+x[9])/2);
-        const zoom = Math.round(2400 / width * 10) / 10;
-        nc.drawImage(img,center-65/zoom,top,130/zoom,height,30,50-height*zoom/2,130,height*zoom);
-        const patch = nc.getImageData(0,0,190,100);
-        const pixels = patch.data;
-        for (let j=0; j<pixels.length; j+=4) {
-          pixels[j] = pixels[j+1] = pixels[j+2] = (pixels[j+1]-155)*2+110;
+        // 換行課名會拉高整列。改用整數倍率重讀中央分數，減少小字重採樣失真。
+        for (const zoom of scoreScales(width, height)) {
+          nc.fillStyle = "white";
+          nc.fillRect(0,0,numeric.width,numeric.height);
+          nc.drawImage(img,center-65/zoom,top,130/zoom,height,30,50-height*zoom/2,130,height*zoom);
+          const patch = nc.getImageData(0,0,190,100);
+          const pixels = patch.data;
+          for (let j=0; j<pixels.length; j+=4) {
+            pixels[j] = pixels[j+1] = pixels[j+2] = (pixels[j+1]-155)*2+110;
+          }
+          nc.putImageData(patch,0,0);
+          const score = (await worker.recognize(numeric)).data.text.trim();
+          if (/^(?:\d{2}|100)$/.test(score)) {
+            fields[7] = score;
+            break;
+          }
         }
-        nc.putImageData(patch,0,0);
-        const score = (await worker.recognize(numeric)).data.text.trim();
-        if (/^(?:\d{2}|100)$/.test(score)) fields[7] = score;
       }
     } finally {
       await worker.setParameters({tessedit_pageseg_mode:"6",tessedit_char_whitelist:""});

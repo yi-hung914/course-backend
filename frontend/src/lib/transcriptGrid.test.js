@@ -34,3 +34,11 @@ test("課號讀不清保留核對列，不將一般零學分課當成操行", ()
   assert.equal(r.name,"體育");
   assert.deepEqual(rowWarnings(r),["課號","成績"]);
 });
+
+test("雙行課名的成績欄可改用整數倍率重試，保留有效成績", async () => {
+  const { needsScoreRetry, scoreScales } = await import("./transcriptGrid.js");
+  assert.deepEqual(scoreScales(578,32),[4.2,4,3]);
+  assert.deepEqual(scoreScales(578,16),[4.2]);
+  for (const raw of ["so","9o",""]) assert.equal(needsScoreRetry(raw),true);
+  for (const raw of ["90","54*","通過","P","0"]) assert.equal(needsScoreRetry(raw),false);
+});

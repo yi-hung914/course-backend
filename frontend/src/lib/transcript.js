@@ -4,7 +4,7 @@
 // 辨識出來一列長這樣（會有一些雜訊，例如表格線變成 |）：
 //   114  1  必        22140012501  人工智慧程式設計  2 年級 B0 組  3  98
 //   學年 學期 類別 註記  課程代碼      課程名稱          開課班級      學分 成績
-const CODE_RE = /(?<!\d)(\d{7,12})(?!\d)/;
+const CODE_RE = /(?<![A-Za-z0-9])(\d[A-Za-z]\d{9}|\d{7,12})(?![A-Za-z0-9])/;
 const TEXT_SCORE = /^(通過|抵免|免修|及格|不通過|未通過|不及格|停修|撤選|棄修|二退|P|F)$/;
 const FAIL_SCORE = /^(不通過|未通過|不及格|停修|撤選|棄修|二退|F)$/;
 const CJK = "\\u4e00-\\u9fff";
@@ -110,7 +110,7 @@ export function parseTranscriptText(text) {
       year: yearM?.[1] || "",
       term: termM?.[1] || "",
       req,
-      code: m[1],
+      code: m[1].toUpperCase(),
       name,
       credits: credits ?? 0,
       score,
@@ -146,7 +146,7 @@ export function guessCategory(code, name) {
 
 // 成績單上的學年學期 → 資料庫的學期代碼，例如 114、1 → "1141"
 export const rowSemester = r => (/^\d{3}$/.test(r.year) && /^[123]$/.test(r.term) ? `${r.year}${r.term}` : "");
-export const lookupKey = r => `${r.code}@${rowSemester(r)}`;
+export const lookupKey = r => `${r.code.toUpperCase()}@${rowSemester(r)}`;
 
 // 用資料庫的課程資料修正辨識結果（課名、學分最容易辨識錯）
 //   found 的 key 是「課號@學期」；優先用同一學期的資料，那學期沒開才用其他學期

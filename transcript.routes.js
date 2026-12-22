@@ -65,8 +65,8 @@ export function createTranscriptRouter({ prisma }) {
     const raw = Array.isArray(req.body?.items) ? req.body.items
       : (Array.isArray(req.body?.codes) ? req.body.codes.map(code => ({ code })) : []);
     const wanted = raw
-      .map(x => ({ code: String(x?.code || "").replace(/\D/g, ""), semester: String(x?.semester || "").replace(/\D/g, "").slice(0, 4) }))
-      .filter(x => x.code.length >= 7 && x.code.length <= 14)
+      .map(x => ({ code: String(x?.code || "").trim().toUpperCase(), semester: String(x?.semester || "").replace(/\D/g, "").slice(0, 4) }))
+      .filter(x => /^[A-Z0-9]{7,14}$/.test(x.code))
       .slice(0, MAX_ITEMS);
     const codes = [...new Set(wanted.map(x => x.code))];
     if (codes.length === 0) return res.json({ ok: true, items: {} });

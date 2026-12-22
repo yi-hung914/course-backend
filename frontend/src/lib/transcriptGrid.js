@@ -108,7 +108,7 @@ export async function readGrid(img, worker) {
       const scan = await worker.recognize(numeric);
       for (const {text,bbox} of scan.data.words) {
         const fields = cells[Math.floor((bbox.y0+bbox.y1)/2/pitch)];
-        if (fields && /^[0-9D]{11}$/.test(text) && !/^\d{7,12}$/.test(fields[4])) fields[4] = text;
+        if (fields && /^[0-9D]{11}$/.test(text) && !/^(?:\dD\d{9}|\d{7,12})$/.test(fields[4])) fields[4] = text;
       }
       numeric.width = 190;
       numeric.height = 100;

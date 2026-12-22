@@ -23,6 +23,7 @@ import sectionRoutes from "./section.routes.js";
 // 【新增】課程管理者後台、個人帳號（修改密碼）
 import { createAdminRouter, createAccountRouter, ensureAdminSetup } from "./admin.routes.js";
 import { createFavoriteRouter, ensureFavoriteTable } from "./favorite.routes.js";   // 【新增】收藏課程
+import { createTranscriptRouter, ensureTranscriptTable } from "./transcript.routes.js";   // 【新增】修課紀錄（成績截圖）
 
 const app = express();
 const prisma = new PrismaClient();
@@ -597,6 +598,7 @@ app.get("/api/planner", requireAuth, async (req, res) => {
 app.use("/api/auth", createAccountRouter({ prisma, bcrypt }));
 app.use("/api/admin", createAdminRouter({ prisma, bcrypt }));
 app.use("/api/favorites", createFavoriteRouter({ prisma }));   // 【新增】收藏課程
+app.use("/api/transcript", createTranscriptRouter({ prisma }));   // 【新增】修課紀錄
 
 /* =======================
    Start / Shutdown
@@ -609,6 +611,7 @@ const server = app.listen(PORT, () => {
 ensureAdminSetup({ prisma, bcrypt }).catch(e => console.error("[admin] 初始化失敗：", e?.message || e));
 // 【新增】啟動時確保收藏資料表存在
 ensureFavoriteTable(prisma).catch(e => console.error("[favorites] 建立資料表失敗：", e?.message || e));
+ensureTranscriptTable(prisma).catch(e => console.error("[transcript] 建立資料表失敗：", e?.message || e));   // 【新增】修課紀錄
 
 process.on("SIGINT", async () => {
   await prisma.$disconnect();

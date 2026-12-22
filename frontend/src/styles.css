@@ -955,3 +955,90 @@ th {
     .modal-content { padding: 20px 16px; width: 92%; max-height: 85vh; }
     .login-card { padding: 28px 20px; margin: 0 16px; }
 }
+
+/* ========== 【新增】修課紀錄（上傳成績截圖） ========== */
+.tr-drop {
+    border: 2px dashed #9fcfc4; border-radius: 10px; background: #f4fbf9;
+    padding: 28px 16px; text-align: center; cursor: pointer; transition: background .2s, border-color .2s;
+}
+.tr-drop:hover, .tr-drop.over { background: #e3f4ef; border-color: #007d66; }
+.tr-drop-icon { font-size: 2em; }
+.tr-drop-title { font-weight: bold; color: #007d66; margin-top: 6px; }
+.tr-drop-sub { font-size: .88em; color: #777; margin-top: 4px; }
+
+.tr-images { display: flex; flex-direction: column; gap: 10px; margin-top: 14px; }
+.tr-image { display: flex; gap: 14px; align-items: flex-start; padding: 10px; border: 1px solid #e5e5e5; border-radius: 8px; background: #fff; }
+.tr-image img { width: 220px; max-height: 120px; object-fit: contain; object-position: left top; border: 1px solid #eee; border-radius: 4px; background: #fafafa; }
+.tr-image.error { border-color: #f3b3b3; background: #fff6f6; }
+.tr-image-info { flex: 1; min-width: 0; font-size: .92em; display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+.tr-image-msg { color: #444; display: flex; align-items: center; gap: 8px; }
+.tr-spin { width: 14px; height: 14px; border: 2px solid #cfe8e2; border-top-color: #007d66; border-radius: 50%; display: inline-block; animation: trspin .8s linear infinite; }
+@keyframes trspin { to { transform: rotate(360deg); } }
+.tr-check { font-size: .9em; padding: 4px 8px; border-radius: 5px; }
+.tr-check.ok { color: #0a6b4f; background: #e6f6f0; }
+.tr-check.bad { color: #8a5a00; background: #fff4d6; }
+.tr-link-btn { background: none; border: none; color: #999; cursor: pointer; padding: 0; font-size: .88em; text-decoration: underline; }
+.tr-link-btn:disabled { cursor: not-allowed; opacity: .5; }
+
+.tr-review { margin-top: 18px; }
+.tr-review h3 { color: #333; margin-bottom: 6px; }
+.tr-review-tip { font-size: .9em; color: #666; margin-bottom: 10px; }
+.tr-warn-chip { background: #fff1b8; padding: 1px 6px; border-radius: 4px; }
+
+.tr-table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.tr-table { width: 100%; border-collapse: collapse; font-size: .92em; table-layout: auto; margin-top: 6px; box-shadow: none; border-radius: 6px; }
+.tr-table th { background: #f2f7f5; color: #2f5d52; font-weight: 600; text-align: left; padding: 8px; white-space: nowrap; border: none; border-bottom: 2px solid #dfece8; font-size: 1em; }
+.tr-table td { padding: 7px 8px; border: none; border-bottom: 1px solid #f0f0f0; vertical-align: middle; text-align: left; font-size: 1em; }
+.tr-table .tr-code { font-family: Menlo, Consolas, monospace; font-size: .9em; color: #666; }
+.tr-table tr.tr-failed td { color: #b33; }
+.tr-fail-tag { margin-left: 6px; font-size: .8em; background: #fde8e8; color: #b33; padding: 1px 6px; border-radius: 4px; }
+.tr-req { display: inline-block; min-width: 24px; text-align: center; padding: 1px 6px; border-radius: 4px; background: #eee; font-size: .9em; }
+.tr-req.req { background: #e0f2ec; color: #007d66; }
+.tr-req.ele { background: #fff0e6; color: #c25a1d; }
+
+.tr-edit { min-width: 860px; table-layout: fixed; }
+.tr-note { margin-left: 6px; font-size: .8em; background: #eef1fb; color: #4a5a8c; padding: 1px 6px; border-radius: 4px; }
+.tr-edit th { padding: 8px 6px; }
+.tr-edit td { padding: 4px 3px; }
+.tr-edit input, .tr-edit select { width: 100%; box-sizing: border-box; padding: 6px 5px; border: 1px solid #ddd; border-radius: 5px; font-size: .95em; font-family: inherit; background: #fff; }
+.tr-edit input:focus, .tr-edit select:focus { outline: none; border-color: #007d66; }
+.tr-edit .w-code { font-family: Menlo, Consolas, monospace; font-size: .86em; }
+.tr-name-cell { display: flex; align-items: center; gap: 4px; }
+.tr-name-cell .w-name { flex: 1; min-width: 0; }
+.tr-edit .tr-warn { background: #fff1b8; border-color: #e6c24a; }
+.tr-matched { color: #00a37a; font-weight: bold; flex-shrink: 0; width: 14px; }
+.tr-matched.other { color: #c9a227; }
+.tr-del { background: none; border: none; color: #c44; cursor: pointer; font-size: 1em; padding: 4px 8px; }
+
+.tr-actions { flex-wrap: wrap; }
+.tr-actions .tr-btn-main, .tr-btn-main { background: #007d66; color: #fff; }
+.tr-actions .tr-btn-light, .tr-btn-light { background: #eef3f1; color: #2f5d52; border: none; border-radius: 6px; padding: 10px 18px; cursor: pointer; }
+.tr-actions .tr-btn-danger { background: #ff6b6b; color: #fff; }
+.tr-btn-main:disabled { opacity: .6; cursor: not-allowed; }
+
+.tr-empty { color: #777; text-align: center; padding: 20px 10px; }
+.tr-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 16px; }
+.tr-stat { background: #f7faf9; border-radius: 8px; padding: 14px 10px; text-align: center; }
+.tr-stat .n { font-size: 1.8em; font-weight: bold; color: #333; }
+.tr-stat .l { font-size: .88em; color: #777; margin-top: 2px; }
+.tr-stat.main { background: #007d66; }
+.tr-stat.main .n, .tr-stat.main .l { color: #fff; }
+.tr-plan { margin: 4px 0 6px; padding: 10px 12px; background: #eef6ff; color: #2d4f7c; border-radius: 6px; font-size: .92em; }
+.tr-charts { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin: 22px 0 10px; }
+.tr-chart h3 { color: #333; font-size: 1.05em; }
+.tr-sem-table { margin-top: 10px; }
+.tr-sem-table td:not(:first-child), .tr-sem-table th:not(:first-child) { text-align: center; }
+.tr-sem-table .tr-total td { background: #f7faf9; font-weight: bold; }
+
+.tr-sem { margin-bottom: 18px; }
+.tr-sem-head { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 6px; padding: 8px 10px; background: #f2f7f5; border-left: 4px solid #007d66; border-radius: 4px; margin-bottom: 4px; }
+.tr-sem-head span { font-size: .88em; color: #555; }
+
+@media (max-width: 768px) {
+    .tr-image { flex-direction: column; }
+    .tr-image img { width: 100%; max-height: 160px; }
+    .tr-stats { grid-template-columns: repeat(2, 1fr); }
+    .tr-charts { grid-template-columns: 1fr; }
+    .tr-table { font-size: .86em; }
+    .tr-drop { padding: 20px 12px; }
+}

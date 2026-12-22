@@ -29,4 +29,7 @@ https://yi-hung914.github.io/course-backend/ （不用自己打包）。
 | `src/lib/course.js` | 課程資料整理、衝堂判斷等小工具 |
 | `src/lib/assistant.js` | 智慧選課助理（規則式解析、排課、興趣推薦） |
 | `src/data/departments.js` | 系所代碼與學制對照表 |
+| `src/components/TranscriptPage.jsx` | 修課紀錄：上傳成績截圖、確認辨識結果、已修學分統計 |
+| `src/lib/transcript.js` | 解析成績單文字、統計已修學分（必修／選修、專業／通識） |
+| `src/lib/ocr.js` | 截圖文字辨識（Tesseract.js，在瀏覽器裡執行） |
 | `src/styles.css` | 樣式 |

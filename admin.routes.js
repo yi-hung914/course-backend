@@ -394,6 +394,7 @@ export function createAdminRouter({ prisma, bcrypt }) {
     await prisma.$transaction([
       prisma.planner.deleteMany({ where: { userId: id } }),
       prisma.favorite.deleteMany({ where: { userId: id } }),   // 【新增】收藏也一起刪除
+      prisma.$executeRawUnsafe(`DELETE FROM "TranscriptRecord" WHERE "userId" = $1`, id),   // 【新增】修課紀錄也一起刪除
       prisma.user.delete({ where: { id } }),   // 登入憑證、PlannerItem 會跟著刪除（onDelete: Cascade）
     ]);
     res.json({ ok: true, deleted: user.email });

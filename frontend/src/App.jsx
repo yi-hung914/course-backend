@@ -8,6 +8,7 @@ import DepartmentPicker from "./components/DepartmentPicker.jsx";
 import CourseSearch from "./components/CourseSearch.jsx";
 import AnalysisPage from "./components/AnalysisPage.jsx";
 import SchedulePage from "./components/SchedulePage.jsx";
+import TranscriptPage from "./components/TranscriptPage.jsx";
 import CourseDetailModal from "./components/CourseDetailModal.jsx";
 import PasswordModal from "./components/PasswordModal.jsx";
 
@@ -46,6 +47,9 @@ function MainLayout() {
         </div>
         <div className={`section-container ${section === "schedule" ? "active" : ""}`} id="section-schedule">
           <SchedulePage />
+        </div>
+        <div className={`section-container ${section === "transcript" ? "active" : ""}`} id="section-transcript">
+          <TranscriptPage active={section === "transcript"} />
         </div>
       </div>
       <CourseDetailModal />

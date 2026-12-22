@@ -5,6 +5,7 @@ const LINKS = [
   { id: "courses", label: "課程搜尋" },
   { id: "schedule", label: "我的課表" },
   { id: "analysis", label: "學分分析" },
+  { id: "transcript", label: "修課紀錄" },   // 【新增】上傳成績截圖，統計已修學分
 ];
 
 export default function Navbar() {

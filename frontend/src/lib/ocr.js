@@ -2,6 +2,8 @@
 //   第一次使用要下載中文辨識資料（約 10～20 秒），之後瀏覽器會記住，就很快了
 import { parseTranscriptText } from "./transcript.js";
 
+import { readGrid, parseGrid } from "./transcriptGrid.js";
+
 const TESSERACT_URL = "https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";
 let loading = null;
 let workerPromise = null;
@@ -46,6 +48,28 @@ export async function recognizeTranscript(file, onProgress) {
   try {
     onProgress?.("載入辨識程式…");
     const worker = await getWorker();
+
+    if (typeof createImageBitmap === "function") {
+      const img = await createImageBitmap(file);
+      try {
+        if (img.width * img.height <= 16000000) {
+          const cells = await readGrid(img, worker);
+          if (cells) {
+            const rows = parseGrid(cells);
+            if (rows.length) {
+              let summary = null;
+              if (new Set(cells.map(c => c.group)).size === 1) {
+                const scan = await worker.recognize(file);
+                summary = parseTranscriptText(scan.data.text).summary;
+              }
+              return { rows, summary, text: cells.map(c => c.fields.join(" ")).join("\n") };
+            }
+          }
+        }
+      } finally {
+        img.close();
+      }
+    }
 
     // 第 4 種版面模式（單欄、一行一行讀）最適合成績單表格；保留欄位間的空白方便切欄位
     await worker.setParameters({ tessedit_pageseg_mode: "4", preserve_interword_spaces: "1" });

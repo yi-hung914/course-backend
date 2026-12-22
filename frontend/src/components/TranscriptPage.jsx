@@ -275,7 +275,7 @@ function MatchInfo({ rows }) {
       {matched.length > 0 ? `✓ 已對照課程資料 ${matched.length}/${tried.length} 門` : "⚠ 課程資料裡找不到這些課號"}
       {sems.length > 0 && `（${sems.join("、")} 學期）`}
       {other > 0 && `；${other} 門那學期沒有資料，改用其他學期`}
-      {miss > 0 && matched.length > 0 && `；${miss} 門找不到（例如操行），請自己確認`}
+      {miss > 0 && matched.length > 0 && `；${miss} 門找不到，請自己確認`}
     </div>
   );
 }

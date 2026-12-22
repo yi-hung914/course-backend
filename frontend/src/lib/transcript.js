@@ -42,9 +42,19 @@ function classStart(s) {
   return j;
 }
 
+export const isScore = s => /^\d{1,3}(\.\d+)?$/.test(s) || TEXT_SCORE.test(s);
+
+export function normalizeConduct(row) {
+  if (/^44\d{2}052[12]$/.test(row.code) || row.name === "操行") {
+    Object.assign(row, { name: "操行", credits: 0, category: "其他", req: row.req || "必", _creditsMissing: false });
+  }
+  return row;
+}
+
 // 一整段辨識文字 → { rows: [...], summary: { credits, avg } | null }
 export function parseTranscriptText(text) {
   const rows = [];
+  const groups = [[]];
   let summary = null;
 
   for (const raw of String(text || "").split(/\r?\n/)) {
@@ -56,6 +66,7 @@ export function parseTranscriptText(text) {
 
     // 最下面的合計列：「實得學分數與學期平均成績 17 92.12」→ 拿來核對
     if (/實得學分|平均成績|學期平均/.test(line)) {
+      groups.push([]);
       const nums = line.match(/\d+(?:\.\d+)?/g) || [];
       if (nums.length >= 2) summary = { credits: Number(nums[nums.length - 2]), avg: Number(nums[nums.length - 1]) };
       continue;
@@ -67,8 +78,9 @@ export function parseTranscriptText(text) {
     const after = line.slice(m.index + m[1].length);
 
     // 課號前面：學年（1xx）、學期（1~3）、必／選
-    const yearM = before.match(/(?<!\d)(1\d{2})(?!\d)/);
-    const afterYear = yearM ? before.slice(yearM.index + 3) : "";
+    const prefix = before.replace(/^(\s*1\d{2})([123])(?!\d)/, "$1 $2");
+    const yearM = prefix.match(/(?<!\d)(1\d{2})(?!\d)/);
+    const afterYear = yearM ? prefix.slice(yearM.index + 3) : "";
     const termM = afterYear.match(/(?<!\d)([123])(?!\d)/);
     // 課程類別（必／選）是學期後面第一個「必」或「選」；再後面的字是課別註記（例如抵免、重修，通常是空的）
     const afterTerm = termM ? afterYear.slice(termM.index + 1) : (yearM ? afterYear : before);
@@ -106,22 +118,23 @@ export function parseTranscriptText(text) {
       category: /通識/.test(note) ? "通識" : guessCategory(m[1], name),
       _creditsMissing: credits === null,
     }));
+    groups.at(-1).push(normalizeConduct(rows.at(-1)));
   }
 
-  // 學年、學期沒辨識到的列，用同一張截圖裡最多的那個補上
-  const mode = key => {
-    const count = {};
-    rows.forEach(r => { if (r[key]) count[r[key]] = (count[r[key]] || 0) + 1; });
-    return Object.entries(count).sort((a, b) => b[1] - a[1])[0]?.[0] || "";
-  };
-  const year = mode("year");
-  const term = mode("term");
-  rows.forEach(r => {
-    if (!r.year && year) { r.year = year; r._guessedSem = true; }
-    if (!r.term && term) { r.term = term; r._guessedSem = true; }
-  });
-
-  return { rows, summary };
+  for (const group of groups) {
+    const keys = new Set(group.map(rowSemester).filter(Boolean));
+    if (keys.size !== 1) continue;
+    const [key] = keys;
+    for (const r of group) {
+      if ((r.year && r.year !== key.slice(0,3)) || (r.term && r.term !== key[3])) continue;
+      if (!r.year || !r.term) {
+        r.year = key.slice(0,3);
+        r.term = key[3];
+        r._guessedSem = true;
+      }
+    }
+  }
+  return { rows, summary: groups.filter(g => g.length).length > 1 ? null : summary };
 }
 
 // 沒比對到課程資料時，用課名粗略猜是通識還是專業
@@ -139,6 +152,7 @@ export const lookupKey = r => `${r.code}@${rowSemester(r)}`;
 //   found 的 key 是「課號@學期」；優先用同一學期的資料，那學期沒開才用其他學期
 export function applyLookup(rows, found) {
   return rows.map(r => {
+    if (r.name === "操行" && !r.credits) return r;
     const f = found[lookupKey(r)];
     if (!f) return { ...r, _matched: false };
     return {
@@ -160,6 +174,7 @@ export function rowWarnings(r) {
   const w = [];
   if (!r.year || !r.term) w.push("學年學期");
   if (!r.req) w.push("必選修");
+  if (!r.code) w.push("課號");
   if (!r.name) w.push("課名");
   if (r._creditsMissing) w.push("學分");
   if (r.score === "" || (/^\d/.test(r.score) && !(Number(r.score) >= 0 && Number(r.score) <= 100))) w.push("成績");

@@ -184,9 +184,6 @@ export default function SchedulePage() {
         </button>
       </div>
 
-      <div className="hint-message">
-        💡 提示：點擊課表中的課程可以移除（會先詢問），按「匯出 PDF」可下載課表，使用「檢查衝堂」功能確保課表無時間衝突
-      </div>
     </div>
   );
 }

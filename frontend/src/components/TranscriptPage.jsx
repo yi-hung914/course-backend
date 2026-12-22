@@ -160,10 +160,6 @@ export default function TranscriptPage({ active }) {
           <input ref={fileInput} type="file" accept="image/*" multiple hidden
             onChange={e => { addFiles(e.target.files); e.target.value = ""; }} />
         </div>
-        <div className="hint-message">
-          💡 到學校系統的「歷年成績」，把成績表格截圖下來上傳就好（包含學年、學期、必選修、課號、課名、學分、成績）。
-          截圖只在你的瀏覽器裡辨識，不會上傳到其他網站；辨識完會用課號比對課程資料，自動修正課名與學分。
-        </div>
 
         {images.length > 0 && (
           <div className="tr-images">

@@ -46,7 +46,7 @@ export default function ElectiveProgress() {
         </div>
         <Breakdown title="系所或類別待確認，暫不計入" group={unknown} />
         <Breakdown title="成績待確認，暫不計入" group={pending} />
-        <p>依歷年修課紀錄累計通過的選修。通識選修一律算系外，擬排課程另列。</p>
+        <p>通識選修列入系外選修。{homeDept === "資訊管理系" && "外系專業必修也列入系外選修，通識必修除外。"}只累計已通過的課程，擬排課程另列。</p>
       </>}
   </section>;
 }

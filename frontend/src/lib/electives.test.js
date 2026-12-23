@@ -31,3 +31,20 @@ test("非標準課號不依前綴推斷，超修不抵另一項門檻", () => {
   const s = electiveSummary(home,[row("22140",20),row("22140",2,{code:"221400012301"})],[]);
   assert.deepEqual([s.inside.earned,s.outside.earned,s.unknown.earned],[20,0,2]);
 });
+
+test("資管系將外系專業必修計入系外選修，保留原始必修標記", () => {
+  const course = {code:"11120030201",name:"關懷與溝通",category:"專業",req:"必",credits:2,score:"80"};
+  const base = [row("23140",10),row("22140",2,{category:"通識"})];
+  const s = electiveSummary(home,[...base,course,{...course,category:"通識"},
+    {...course,score:"58"},{...course,code:"22140030201"},{...course,code:""}],[]);
+  assert.equal(electiveSummary(home,base,[]).outside.earned,12);
+  assert.equal(s.outside.earned,14);
+  assert.equal(s.inside.earned,0);
+  assert.equal(course.req,"必");
+  assert.equal(electiveSummary("健康事業管理系",[course],[]).outside.earned,0);
+});
+test("擬排的外系專業必修只列入擬排學分", () => {
+  const c = {deptCode:"11120", type:"core",category:"major",credit:2};
+  const s = electiveSummary(home,[],[c,{...c,category:"general"},{...c,deptCode:"22140"}]);
+  assert.deepEqual([s.outside.earned,s.outside.planned],[0,2]);
+});

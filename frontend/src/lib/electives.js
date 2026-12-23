@@ -26,6 +26,11 @@ export function electiveSummary(home, records, selected) {
     const general = c.category === (planned ? "general" : "通識");
     const major = c.category === (planned ? "major" : "專業");
     const dept = offering(c);
+    const elective = planned ? c.type === "elective" : c.req === "選";
+    const required = planned ? c.type === "core" : c.req === "必";
+    // 只調整資管系畢業進度，不改動成績單的原始必選修。
+    const externalRequired = home === "資訊管理系" && required && major && dept && dept !== home;
+    if (!elective && !externalRequired) return;
     const score = String(c.score ?? "").trim();
     let group;
     if (!planned && (!isScore(score) || Number(score) > 100)) group = result.pending;
@@ -34,9 +39,9 @@ export function electiveSummary(home, records, selected) {
     else group = dept === home ? result.inside : result.outside;
     group[planned ? "planned" : "earned"] += credit;
     group.items.push({ name: c.name || c.code, credit, planned,
-      label: general ? "通識" : !major ? "其他" : dept || "系所不明" });
+      label: externalRequired ? dept + "・外系必修" : general ? "通識" : !major ? "其他" : dept || "系所不明" });
   }
-  for (const r of records) if (r.req === "選" && isPassed(r)) add(r, false);
-  for (const c of selected) if (c.type === "elective") add(c, true);
+  for (const r of records) if (isPassed(r)) add(r, false);
+  for (const c of selected) add(c, true);
   return result;
 }

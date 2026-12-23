@@ -1043,3 +1043,21 @@ th {
     .tr-table { font-size: .86em; }
     .tr-drop { padding: 20px 12px; }
 }
+
+/* 系內、系外選修 */
+.el-panel { margin: 18px 0; color: #294657; }
+.el-panel h3, .el-panel p { margin: 0; }
+.el-panel p { font-size: .9rem; color: #526775; margin-top: 10px; }
+.el-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px 12px; }
+.el-row label { max-width: 100%; }
+.el-panel select { max-width: 100%; padding: 8px; border: 1px solid #a6cec6; border-radius: 6px; background: white; color: #006957; font: inherit; }
+.el-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(270px,100%),1fr)); gap: 14px; margin-top: 14px; }
+.el-goal { --tone: #007d66; border: 1px solid #dce7e6; border-radius: 10px; padding: 16px; font-size: .93rem; }
+.el-goal + .el-goal { --tone: #3266a5; }
+.el-goal strong { font-size: 1.05rem; }
+.el-goal b, .el-number { color: var(--tone); }
+.el-number { font-size: 1.85rem; font-weight: 700; }
+.el-goal progress { display:block; width:100%; height:12px; accent-color: var(--tone); margin: 4px 0 10px; }
+.el-panel summary { cursor:pointer; color: var(--tone,#905009); margin-top: 10px; }
+.el-panel details .el-row { border-top: 1px solid #e5ebee; padding: 6px 0; font-size: .9rem; }
+.el-panel small { color: #526775; }

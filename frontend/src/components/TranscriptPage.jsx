@@ -1,3 +1,4 @@
+import ElectiveProgress from "./ElectiveProgress.jsx";
 // 修課紀錄：上傳學校「歷年成績」截圖 → 辨識成課程清單 → 確認後存起來 → 統計已修學分（必修／選修、專業／通識）
 import React, { useEffect, useRef, useState } from "react";
 import { apiFetch } from "../api.js";
@@ -11,11 +12,9 @@ import {
 const withIds = list => list.map(r => ({ ...r, id: r.id || newRowId() }));
 
 export default function TranscriptPage({ active }) {
-  const { selected, semester } = useApp();
+  const { selected, semester, records, setRecords, loadState, setLoadState } = useApp();
 
   // 已存的修課紀錄
-  const [records, setRecords] = useState([]);
-  const [loadState, setLoadState] = useState("loading");   // loading | ok | error
   const [editing, setEditing] = useState(null);             // 編輯紀錄時的暫存清單
 
   // 這次上傳的截圖與辨識結果
@@ -195,6 +194,7 @@ export default function TranscriptPage({ active }) {
 
       <div className="card">
         <h2>已修學分統計</h2>
+        <ElectiveProgress />
         {loadState === "loading" && <p>讀取中…</p>}
         {loadState === "error" && <p style={{ color: "#d32f2f" }}>讀取修課紀錄失敗，<a href="#" onClick={e => { e.preventDefault(); loadRecords(); }}>重新讀取</a></p>}
         {loadState === "ok" && records.length === 0 && (

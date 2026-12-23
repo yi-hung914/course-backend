@@ -12,6 +12,19 @@ export const useApp = () => useContext(AppContext);
 export const COURSES_PER_PAGE = 20;
 
 export function AppProvider({ user, onLogout, children }) {
+  const [records, setRecords] = useState([]);
+  const [loadState, setLoadState] = useState("loading");
+  const deptKey = "elective-home:" + user;
+  const [homeDept, setHomeDept] = useState(() => {
+    try { return localStorage.getItem(deptKey) || ""; }
+    catch { return ""; }
+  });
+  function changeHomeDept(value) {
+    setHomeDept(value);
+    try { localStorage.setItem(deptKey, value); }
+    catch { console.warn("此瀏覽器無法記住科系設定"); }
+  }
+
   // ---------- 畫面 ----------
   const [section, setSection] = useState("courses");          // courses | schedule | analysis
   const [detailCourse, setDetailCourse] = useState(null);     // 課程詳細彈窗
@@ -359,7 +372,7 @@ export function AppProvider({ user, onLogout, children }) {
   }, []);
 
   const value = {
-    user, onLogout,
+    user, onLogout, homeDept, changeHomeDept, records, setRecords, loadState, setLoadState,
     section, setSection, detailCourse, setDetailCourse, pwOpen, setPwOpen,
     semesters, semester, changeSemester, effectiveSemester,
     selected, addCourse, addPlan, removeCourse, clearSchedule, saveSchedule,

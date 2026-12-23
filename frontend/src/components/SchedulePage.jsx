@@ -1,5 +1,6 @@
 // 我的擬排課表：週課表、衝堂標示、儲存、匯出 PDF
-import React, { useRef, useState } from "react";
+import SlotSearch from "./SlotSearch.jsx";
+import React, { useEffect, useRef, useState } from "react";
 import { useApp } from "../AppContext.jsx";
 import { subjectCode, DAY_NAMES, courseTypeLabel, formatCourseTime, overlapText, semesterLabel, totalCredits } from "../lib/course.js";
 
@@ -20,6 +21,19 @@ export default function SchedulePage() {
   const tableRef = useRef(null);
   const [exporting, setExporting] = useState(false);
 
+  const [slot, setSlot] = useState(null);
+  const [drag, setDrag] = useState(null);
+  useEffect(() => {
+    if (!drag) return;
+    const clear = () => setDrag(null);
+    window.addEventListener("mouseup", clear);
+    window.addEventListener("blur", clear);
+    return () => {
+      window.removeEventListener("mouseup", clear);
+      window.removeEventListener("blur", clear);
+    };
+  }, [drag]);
+
   // 每一格（星期 × 節次）有哪些課；同一格兩門以上 = 衝堂
   const cells = {};
   for (const c of selected) {
@@ -27,6 +41,21 @@ export default function SchedulePage() {
       for (const s of t.session) (cells[`${t.day}-${s}`] ||= []).push(c);
     }
   }
+  function emptySlot(day, period) {
+    const range = drag?.day === day && {
+      day, start: Math.min(drag.from,period), end: Math.max(drag.from,period)
+    };
+    const selectable = range && PERIODS.slice(range.start-1,range.end)
+      .every(([n]) => !cells[day+"-"+Number(n)]);
+    const marked = range && period >= Math.min(drag.from,drag.to) && period <= Math.max(drag.from,drag.to);
+    return <button type="button" className={"slot-empty" + (marked ? " marked" : "")}
+      aria-label={DAY_NAMES[day]+" 第 "+period+" 節找課"}
+      onMouseDown={e => { if (e.button === 0) setDrag({day,from:period,to:period}); }}
+      onMouseEnter={() => { if (selectable) setDrag({...drag,to:period}); }}
+      onMouseUp={e => { if (e.button === 0 && selectable && drag.from !== period) setSlot(range); }}
+      onClick={() => setSlot({day,start:period,end:period})}>+</button>;
+  }
+
   const hasConflict = Object.values(cells).some(list => list.length > 1);
 
   function checkAllConflicts() {
@@ -59,6 +88,7 @@ export default function SchedulePage() {
     // 1) 複製網頁上的課表
     const table = tableRef.current.cloneNode(true);
     table.removeAttribute("id");
+    table.querySelectorAll(".slot-empty").forEach(button => button.remove());
     table.style.cssText = "width:100%;border-collapse:collapse;table-layout:fixed;font-size:11px;";
     table.querySelectorAll("th, td").forEach(td => { td.style.padding = "3px"; });
     table.querySelectorAll(".schedule-cell").forEach(cell => {
@@ -141,7 +171,8 @@ export default function SchedulePage() {
         ⚠️ 發現時間衝突！請檢查課表中的重疊課程。
       </div>
 
-      {/* 手機上課表可左右滑動 */}
+      <div className="slot-hint">點選空格找課，可調整結束節次。電腦也可上下拖選連續空堂。</div>
+      {slot && <SlotSearch slot={slot} periods={PERIODS} close={() => setSlot(null)} />}
       <div className="swipe-hint">← 左右滑動查看整週課表 →</div>
       <div className="schedule-scroll">
         <table id="schedule-table" ref={tableRef}>
@@ -159,6 +190,7 @@ export default function SchedulePage() {
                   const list = cells[`${day}-${i + 1}`] || [];
                   return (
                     <td key={day} className="schedule-cell" data-day={day} data-session={i + 1}>
+                      {!list.length && emptySlot(day, i + 1)}
                       {list.map(c => (
                         <div key={c.id} className={`course-in-schedule ${list.length > 1 ? "conflict-highlight" : ""}`}
                           title={`${c.name} - ${c.teacher} - ${c.location}（點一下可移除）`} onClick={() => removeCourse(c.id)}>

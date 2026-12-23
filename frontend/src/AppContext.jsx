@@ -138,6 +138,7 @@ export function AppProvider({ user, onLogout, children }) {
     }
     if (hasTimeConflict(course, selected) && !confirm("此課程與已選課程時間衝突，是否仍要加入？")) return;
     setSelected([...selected, course]);
+    return true;
   }
 
   // 智慧助理「整個方案加入課表」；成功回傳加入的門數，會衝堂則回傳 null

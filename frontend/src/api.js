@@ -24,9 +24,9 @@ export function setAuth(token, userId) {
 }
 
 // 統一的 API 呼叫函式：自動帶 token、x-user-id，錯誤時丟出後端的訊息
-export async function apiFetch(path, { method = "GET", body, headers = {} } = {}) {
+export async function apiFetch(path, { method = "GET", body, signal, headers = {} } = {}) {
   const res = await fetch(`${API_BASE}${path}`, {
-    method,
+    method, signal,
     credentials: "include",
     headers: {
       "Content-Type": "application/json",

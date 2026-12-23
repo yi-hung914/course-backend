@@ -1,10 +1,9 @@
 // 我的擬排課表：週課表、衝堂標示、儲存、匯出 PDF
 import React, { useRef, useState } from "react";
 import { useApp } from "../AppContext.jsx";
-import { courseTypeLabel, formatCourseTime, overlapText, semesterLabel, totalCredits } from "../lib/course.js";
+import { DAY_NAMES, courseTypeLabel, formatCourseTime, overlapText, semesterLabel, totalCredits } from "../lib/course.js";
 
-const DAYS = [1, 2, 3, 4, 5];
-const DAY_HEAD = ["週一", "週二", "週三", "週四", "週五"];
+const DAYS = DAY_NAMES.slice(1).map((label, i) => ({ day: i + 1, label }));
 // 節次與時間
 const PERIODS = [
   ["01", "08:10", "09:00"], ["02", "09:10", "10:00"], ["03", "10:10", "11:00"], ["04", "11:10", "12:00"],
@@ -149,14 +148,14 @@ export default function SchedulePage() {
           <thead>
             <tr>
               <th className="time-col">節次 / 時間</th>
-              {DAY_HEAD.map(d => <th key={d}>{d}</th>)}
+              {DAYS.map(({ day, label }) => <th key={day}>{label}</th>)}
             </tr>
           </thead>
           <tbody>
             {PERIODS.map(([no, from, to], i) => (
               <tr key={no}>
                 <td className="time-col">{no} <span className="tm">({from}~<span className="tm2">{to})</span></span></td>
-                {DAYS.map(day => {
+                {DAYS.map(({ day }) => {
                   const list = cells[`${day}-${i + 1}`] || [];
                   return (
                     <td key={day} className="schedule-cell" data-day={day} data-session={i + 1}>

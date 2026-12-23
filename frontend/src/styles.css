@@ -454,6 +454,7 @@ body {
 }
 
 .course-in-schedule {
+    overflow-wrap: anywhere;
     background-color: #e6f7f3;
     border-left: 4px solid #007d66;
     padding: 8px;
@@ -930,7 +931,7 @@ th {
     /* 課表：可左右滑動，節次欄固定在左邊 */
     .swipe-hint { display: block; text-align: center; font-size: 0.85em; color: #888; margin: 6px 0; }
     .schedule-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; border-radius: 8px; }
-    #schedule-table { min-width: 580px; font-size: 0.85em; overflow: visible; border-radius: 0; }
+    #schedule-table { min-width: 780px; font-size: 0.85em; overflow: visible; border-radius: 0; }
     #schedule-table th, #schedule-table td { padding: 4px; }
     #schedule-table .time-col {
         width: 78px; position: sticky; left: 0; z-index: 2;

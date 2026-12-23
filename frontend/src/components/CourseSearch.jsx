@@ -1,7 +1,7 @@
 // 2. 搜尋課程：學期、關鍵字／智慧助理切換、篩選、課程列表、分頁
 import React, { useEffect, useRef } from "react";
 import { useApp } from "../AppContext.jsx";
-import { semesterLabel } from "../lib/course.js";
+import { DAY_NAMES, semesterLabel } from "../lib/course.js";
 import { AS_EXAMPLES } from "../lib/assistant.js";
 import CourseCard from "./CourseCard.jsx";
 import SmartResult from "./SmartResult.jsx";
@@ -12,7 +12,7 @@ const TYPE_CHIPS = [
   { f: "gen-core", label: "通識必修" }, { f: "gen-elective", label: "通識選修" },
 ];
 const GRADE_CHIPS = [{ f: "1", label: "一年級" }, { f: "2", label: "二年級" }, { f: "3", label: "三年級" }, { f: "4", label: "四年級" }];
-const DAY_CHIPS = ["一", "二", "三", "四", "五"].map((d, i) => ({ f: `day-${i + 1}`, label: `週${d}` }));
+const DAY_CHIPS = DAY_NAMES.slice(1).map((label, i) => ({ f: `day-${i + 1}`, label }));
 const PERIOD_CHIPS = Array.from({ length: 14 }, (_, i) => ({ f: `period-${i + 1}`, label: `第 ${i + 1} 節` }));
 
 export default function CourseSearch() {

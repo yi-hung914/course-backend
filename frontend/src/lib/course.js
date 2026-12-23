@@ -54,7 +54,7 @@ export function normalizeCourseFromApi(c) {
   };
 }
 
-const DAY_NAMES = ["", "週一", "週二", "週三", "週四", "週五", "週六", "週日"];
+export const DAY_NAMES = ["", "週一", "週二", "週三", "週四", "週五", "週六", "週日"];
 
 // 例：「週二 第2,3,4節; 週四 第5,6節」
 export function formatCourseTime(timeArray) {

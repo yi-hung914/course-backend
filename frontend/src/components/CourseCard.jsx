@@ -1,7 +1,7 @@
 // 一門課的卡片（課程列表用）
 import React from "react";
 import { useApp } from "../AppContext.jsx";
-import { courseTypeLabel, formatCourseTime, semesterLabel } from "../lib/course.js";
+import { subjectCode, courseTypeLabel, formatCourseTime, semesterLabel } from "../lib/course.js";
 
 export default function CourseCard({ course, showSemester }) {
   const { selected, favoriteIds, toggleFavorite, addCourse, setDetailCourse } = useApp();
@@ -13,7 +13,7 @@ export default function CourseCard({ course, showSemester }) {
       <button className={`fav-btn ${fav ? "on" : ""}`} title={fav ? "取消收藏" : "收藏"} onClick={() => toggleFavorite(course)}>
         {fav ? "★" : "☆"}
       </button>
-      <div className="course-title">{course.code} {course.name}</div>
+      <div className="course-title">{subjectCode(course.code)} {course.name}</div>
       {showSemester && course.semester && <div className="course-info">學期: {semesterLabel(course.semester)}</div>}
       <div className="course-info">學分: {course.credit} | 類型: {courseTypeLabel(course)} | 年級: {course.grade}</div>
       <div className="course-info">系所: {course.dept} | 教師: {course.teacher}</div>

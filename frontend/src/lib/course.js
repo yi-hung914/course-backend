@@ -1,6 +1,12 @@
 // ===== 課程相關的共用小工具（沒有畫面，純計算） =====
 import { DEPT_MAP } from "../data/departments.js";
 
+// 校方開課代碼的第 6～9 碼為科目代號，保留前導零及非標準課號。
+export function subjectCode(code) {
+  const value = String(code ?? "").trim();
+  return /^[A-Z0-9]{5}\d{4}\d{2}(?:[A-Z0-9]{3})?$/i.test(value) ? value.slice(5, 9) : value;
+}
+
 function pickLocation(obj) {
   return (
     obj?.location || obj?.place || obj?.room || obj?.classroom || obj?.classRoom ||

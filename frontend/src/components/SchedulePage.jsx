@@ -1,7 +1,7 @@
 // 我的擬排課表：週課表、衝堂標示、儲存、匯出 PDF
 import React, { useRef, useState } from "react";
 import { useApp } from "../AppContext.jsx";
-import { DAY_NAMES, courseTypeLabel, formatCourseTime, overlapText, semesterLabel, totalCredits } from "../lib/course.js";
+import { subjectCode, DAY_NAMES, courseTypeLabel, formatCourseTime, overlapText, semesterLabel, totalCredits } from "../lib/course.js";
 
 const DAYS = DAY_NAMES.slice(1).map((label, i) => ({ day: i + 1, label }));
 // 節次與時間
@@ -79,7 +79,7 @@ export default function SchedulePage() {
     // 2) 已選課程清單（課表格子只放得下代碼和名稱，這裡列完整資訊）
     const rows = selected.map(c => `
       <tr>
-        <td>${esc(c.code || "")}</td><td style="text-align:left;">${esc(c.name || "")}</td><td>${Number(c.credit) || 0}</td>
+        <td>${esc(subjectCode(c.code))}</td><td style="text-align:left;">${esc(c.name || "")}</td><td>${Number(c.credit) || 0}</td>
         <td>${esc(courseTypeLabel(c))}</td><td>${esc(c.teacher || "")}</td><td>${esc(formatCourseTime(c.time))}</td><td>${esc(c.location || "")}</td>
       </tr>`).join("");
     const list = document.createElement("div");
@@ -88,7 +88,7 @@ export default function SchedulePage() {
       <h3 style="color:#007d66;margin:0 0 6px;font-size:16px;">已選課程清單</h3>
       <table style="width:100%;border-collapse:collapse;font-size:11px;">
         <thead><tr>
-          <th style="width:16%;">課程代碼</th><th>課程名稱</th><th style="width:6%;">學分</th>
+          <th style="width:16%;">科目代號</th><th>課程名稱</th><th style="width:6%;">學分</th>
           <th style="width:7%;">類型</th><th style="width:11%;">教師</th><th style="width:18%;">上課時間</th><th style="width:12%;">地點</th>
         </tr></thead>
         <tbody>${rows}</tbody>
@@ -162,7 +162,7 @@ export default function SchedulePage() {
                       {list.map(c => (
                         <div key={c.id} className={`course-in-schedule ${list.length > 1 ? "conflict-highlight" : ""}`}
                           title={`${c.name} - ${c.teacher} - ${c.location}（點一下可移除）`} onClick={() => removeCourse(c.id)}>
-                          <strong>{c.code}</strong><br />{c.name}
+                          <strong>{subjectCode(c.code)}</strong><br />{c.name}
                         </div>
                       ))}
                     </td>

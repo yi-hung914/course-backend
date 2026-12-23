@@ -1,7 +1,7 @@
 // 已選課程與學分分析（圓餅圖用 Chart.js）
 import React, { useEffect, useRef } from "react";
 import { useApp } from "../AppContext.jsx";
-import { formatCourseTime, totalCredits } from "../lib/course.js";
+import { subjectCode, formatCourseTime, totalCredits } from "../lib/course.js";
 
 // 依類型加總學分
 function creditSummary(list) {
@@ -54,7 +54,7 @@ export default function AnalysisPage({ active }) {
           {selected.length === 0 ? <p>尚未選擇任何課程</p> : selected.map(c => (
             <div key={c.id} className="selected-course-item">
               <div>
-                <strong>{c.code} {c.name}</strong><br />
+                <strong>{subjectCode(c.code)} {c.name}</strong><br />
                 <small>{formatCourseTime(c.time)} | {c.credit}學分 | {c.teacher}</small>
               </div>
               <button className="remove-course-btn" onClick={() => removeCourse(c.id)}>移除</button>

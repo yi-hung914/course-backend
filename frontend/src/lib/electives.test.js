@@ -48,3 +48,19 @@ test("擬排的外系專業必修只列入擬排學分", () => {
   const s = electiveSummary(home,[],[c,{...c,category:"general"},{...c,deptCode:"22140"}]);
   assert.deepEqual([s.outside.earned,s.outside.planned],[0,2]);
 });
+
+test("健康科技導論依學生學制認定，不受開課單位影響", () => {
+  const course = row("23140",2,{name:"健康科技導論", code:"23140162101", req:"必"});
+  const plan = {deptCode:"21140", code:"211401621011B0", type:"core",category:"major",credit:2};
+  for (const program of ["資訊管理系","健康事業管理系","休閒產業與健康促進系","語言治療與聽力學系"]) {
+    const s = electiveSummary(program,[course,{...course,req:"選"}],[plan]);
+    assert.equal(s.inside.items.length + s.outside.items.length,0);
+  }
+  for (const program of ["護理系","二年制健康事業管理系","資訊管理系碩士班"]) {
+    assert(departments.includes(program));
+    const s = electiveSummary(program,[course,{...course,score:"50"}],[plan]);
+    assert.deepEqual([s.outside.earned,s.outside.planned],[2,2]);
+  }
+  assert.equal(electiveSummary(home,[row("11120",2,{req:"必"}),course],[]).outside.earned,2);
+  assert.equal(electiveSummary("護理系",[{...course,code:""}],[]).outside.earned,2);
+});

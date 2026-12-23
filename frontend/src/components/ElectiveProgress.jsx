@@ -1,6 +1,6 @@
 import React from "react";
 import { useApp } from "../AppContext.jsx";
-import { departments, electiveSummary, TARGET } from "../lib/electives.js";
+import { departments, programLabel, electiveSummary, TARGET } from "../lib/electives.js";
 
 function Breakdown({ group, title }) {
   if (!group.items.length) return null;
@@ -34,7 +34,7 @@ export default function ElectiveProgress() {
       <h3>{target ? "選修畢業進度" : "選修學分統計"}</h3>
       <select aria-label="選擇科系" value={homeDept} onChange={e => changeHomeDept(e.target.value)}>
         <option value="">請選擇科系</option>
-        {departments.map(d => <option key={d} value={d}>{d}</option>)}
+        {departments.map(d => <option key={d} value={d}>{programLabel(d)}</option>)}
       </select>
     </div>
     {!homeDept ? <p>選擇科系後，查看系內與系外選修學分。</p>

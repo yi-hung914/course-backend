@@ -1,4 +1,3 @@
-import ElectiveProgress from "./ElectiveProgress.jsx";
 // 已選課程與學分分析（圓餅圖用 Chart.js）
 import React, { useEffect, useRef } from "react";
 import { useApp } from "../AppContext.jsx";
@@ -49,7 +48,6 @@ export default function AnalysisPage({ active }) {
     <div className="card">
       <h2>已選課程與學分分析</h2>
 
-      <ElectiveProgress />
       <div className="selected-courses">
         <h3>已選課程清單</h3>
         <div id="selected-courses-list">

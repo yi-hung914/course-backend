@@ -69,9 +69,6 @@ export default function DepartmentPicker() {
           <button onClick={clearAll} style={{ backgroundColor: "#ff6b6b", color: "white" }}>清除系所選擇</button>
         </div>
 
-        <div className="hint-message">
-          💡 提示：選擇系所後會自動顯示該系所的課程，可以選多個系所；點系所標籤可以移除
-        </div>
       </div>
     </div>
   );

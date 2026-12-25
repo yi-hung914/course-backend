@@ -1063,7 +1063,6 @@ th {
 .el-panel small { color: #526775; }
 
 /* 課表空堂搜尋 */
-.slot-hint { color:#526975; font-size:.88rem; margin-bottom:8px; }
 .slot-empty { position:absolute; inset:0; width:100%; height:100%; border:0; background:transparent; color:transparent; cursor:pointer; font:500 22px/1 sans-serif; user-select:none; }
 .slot-empty:hover,.slot-empty:focus-visible,.slot-empty.marked { background:#e2f6f1; color:#007d66; }
 .slot-empty:focus-visible { outline:2px solid #007d66; outline-offset:-2px; }

@@ -171,7 +171,6 @@ export default function SchedulePage() {
         ⚠️ 發現時間衝突！請檢查課表中的重疊課程。
       </div>
 
-      <div className="slot-hint">點選空格找課，可調整結束節次。電腦也可上下拖選連續空堂。</div>
       {slot && <SlotSearch slot={slot} periods={PERIODS} close={() => setSlot(null)} />}
       <div className="swipe-hint">← 左右滑動查看整週課表 →</div>
       <div className="schedule-scroll">

@@ -1072,7 +1072,7 @@ body:has(.slot-dialog[open]) { overflow:hidden; }
 .slot-dialog { margin:auto; border:0; border-radius:16px; width:min(650px,94vw); max-width:94vw; max-height:90dvh; padding:0; color:#284150; box-shadow:0 18px 70px #112c3840; }
 .slot-dialog::backdrop { background:#102f3e80; }
 .slot-body { padding:20px 24px; }
-.slot-top,.slot-range,.slot-tabs,.slot-checks,.slot-list article,.slot-actions { display:flex; align-items:center; gap:10px; }
+.slot-top,.slot-range,.slot-checks,.slot-list article,.slot-actions { display:flex; align-items:center; gap:10px; }
 .slot-top,.slot-list article { justify-content:space-between; }
 .slot-top { position:sticky; top:0; background:white; padding:6px 0; z-index:1; }
 .slot-top h3 { color:#006d5a; margin:3px 0; font-size:1.3rem; }
@@ -1084,10 +1084,10 @@ body:has(.slot-dialog[open]) { overflow:hidden; }
 .slot-range { background:#eff9f6; padding:10px 12px; margin:12px 0; border-radius:10px; color:#006754; flex-wrap:wrap; }
 .slot-range select { background:white; border:1px solid #acd6cc; }
 .slot-range span { margin-left:auto; font-size:.9rem; }
-.slot-tabs,.slot-checks { flex-wrap:wrap; font-size:.9rem; }
-.slot-tabs button { border-radius:24px; }
-.slot-tabs button:disabled { opacity:.55; cursor:default; }
-.slot-tabs button[aria-pressed=true],.slot-body .slot-add { background:#007d66; color:white; }
+.slot-dept { display:flex; align-items:center; gap:12px; font-weight:600; }
+.slot-dept select { flex:1; width:0; min-width:0; max-width:100%; border:1px solid #acd6cc; padding:9px; border-radius:8px; background:white; color:#006754; font-family:inherit; font-size:16px; }
+.slot-checks { flex-wrap:wrap; font-size:.9rem; }
+.slot-body .slot-add { background:#007d66; color:white; }
 .slot-body button:hover:not(:disabled) { filter:brightness(.94); }
 .slot-checks { margin:14px 0; gap:8px 18px; }
 .slot-checks label { cursor:pointer; }
@@ -1103,8 +1103,6 @@ body:has(.slot-dialog[open]) { overflow:hidden; }
   .slot-body { padding:15px; }
   .slot-list article { display:block; }
   .slot-actions { justify-content:flex-end; margin-top:6px; }
-  .slot-tabs { gap:4px; }
-  .slot-tabs button { padding:7px 9px; }
   .slot-range { gap:6px; padding:8px; }
   .slot-range span { font-size:.8rem; }
 }

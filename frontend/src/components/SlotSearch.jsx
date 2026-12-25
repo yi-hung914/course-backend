@@ -87,7 +87,7 @@ export default function SlotSearch({ slot, periods, close }) {
           <div className="slot-actions">
             <button className="slot-star" aria-label={"收藏 "+c.name} aria-pressed={favoriteIds.has(c.id)}
               onClick={()=>toggleFavorite(c)}>{favoriteIds.has(c.id) ? "★" : "☆"}</button>
-            <button className="slot-add" onClick={()=>{ if (addCourse(c)) close(); }}>加入課表</button>
+            <button className="slot-add" onClick={async ()=>{ if (await addCourse(c)) close(); }}>加入課表</button>
           </div>
         </article>)}
       </div>

@@ -407,7 +407,7 @@ function Stats({ stats: s, active, planned, plannedLabel }) {
         </div>
       )}
       {plannedLabel && planned > 0 && (
-        <div className="tr-plan">📅 {plannedLabel}課表擬排 {planned} 學分，修完後累計約 <b>{s.earned + planned}</b> 學分</div>
+        <div className="tr-plan">📅 {plannedLabel}課表擬排 {planned} 學分，修完後累計 <b>{s.earned + planned}</b> 學分</div>
       )}
 
       <div className="distribution-grid">

@@ -3,7 +3,7 @@
 //   各個畫面元件用 useApp() 取用，不用一層一層傳 props。
 import React, { createContext, useContext, useEffect, useRef, useState } from "react";
 import { apiFetch } from "./api.js";
-import { normalizeCourseFromApi, hasTimeConflict, coursesOverlap, semesterLabel, scheduleKey, totalCredits, formatCourseTime } from "./lib/course.js";
+import { normalizeCourseFromApi, hasTimeConflict, coursesOverlap, semesterLabel, formatCourseTime } from "./lib/course.js";
 import { asAnswer } from "./lib/assistant.js";
 
 const AppContext = createContext(null);
@@ -38,7 +38,15 @@ export function AppProvider({ user, onLogout, children }) {
 
   // ---------- 課表 ----------
   const [selected, setSelected] = useState([]);               // 已選課程
-  const [savedKey, setSavedKey] = useState("");               // 最後一次讀取 / 儲存時的課表內容
+  const loadedSemester = useRef(null);
+  const saving = useRef(false);
+  const [pendingSave, setPendingSave] = useState(false);
+  useEffect(() => {
+    if (!pendingSave) return;
+    const warn = e => { e.preventDefault(); e.returnValue = ""; };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [pendingSave]);
   const scheduleLoadId = useRef(0);
 
   // ---------- 收藏 ----------
@@ -89,17 +97,10 @@ export function AppProvider({ user, onLogout, children }) {
     }
   }
 
-  // 課表綁學期：切換學期 = 換成那個學期的課表；有沒存的變更會先詢問
-  async function changeSemester(next) {
+  function changeSemester(next) {
     if (next === semester) return;
-    if (semester && scheduleKey(selected) !== savedKey) {
-      const label = semesterLabel(semester) || "目前";
-      if (confirm(`「${label}」的課表有變更還沒儲存。\n\n按「確定」：先儲存，再切換學期\n按「取消」：選擇不儲存或留在這學期`)) {
-        if (!(await saveSchedule({ silent: true }))) return;
-      } else if (!confirm(`要「不儲存」直接切換學期嗎？\n\n按「確定」：放棄這些變更，切換學期\n按「取消」：留在「${label}」`)) {
-        return;
-      }
-    }
+    if (saving.current) return alert("課表儲存中，請稍後再切換學期。");
+    setSelected([]);
     setSemester(next);
     setFavoritesMode(false);
     setPage(1);
@@ -110,18 +111,19 @@ export function AppProvider({ user, onLogout, children }) {
   // 課表
   // =====================================================================
   async function loadSavedSchedule(sem) {
+    loadedSemester.current = null;
     const loadId = ++scheduleLoadId.current;
     try {
       const data = await apiFetch(sem ? `/api/planner?semester=${encodeURIComponent(sem)}` : "/api/planner");
       if (loadId !== scheduleLoadId.current) return;   // 已經又切到別的學期了
       const items = (data.items || []).map(normalizeCourseFromApi);
       setSelected(items);
-      setSavedKey(scheduleKey(items));
+      loadedSemester.current = sem;
     } catch (e) {
       if (loadId !== scheduleLoadId.current) return;
       console.warn("讀取已儲存的課表失敗：", e);
       setSelected([]);
-      setSavedKey("");
+      loadedSemester.current = null;
     }
   }
 
@@ -137,54 +139,58 @@ export function AppProvider({ user, onLogout, children }) {
       return;
     }
     if (hasTimeConflict(course, selected) && !confirm("此課程與已選課程時間衝突，是否仍要加入？")) return;
-    setSelected([...selected, course]);
-    return true;
+    return persistSchedule([...selected, course]);
   }
 
   // 智慧助理「整個方案加入課表」；成功回傳加入的門數，會衝堂則回傳 null
-  function addPlan(courses) {
+  async function addPlan(courses) {
     const list = courses.filter(c => !selected.some(x => x.id === c.id));
     if (list.some(c => hasTimeConflict(c, selected)) || list.some((a, i) => list.slice(i + 1).some(b => coursesOverlap(a, b)))) {
       alert("課表在推薦之後有變動，這個方案現在會衝堂，請重新問一次");
       return null;
     }
-    setSelected([...selected, ...list]);
-    return list.length;
+    if (!list.length) return 0;
+    return await persistSchedule([...selected, ...list]) ? list.length : null;
   }
 
   function removeCourse(courseId) {
     const course = selected.find(c => c.id === courseId);
     if (!course) return;
     const ok = confirm(`確定要從課表移除這門課嗎？\n\n${course.name}\n${formatCourseTime(course.time)}${course.teacher ? "｜" + course.teacher : ""}`);
-    if (ok) setSelected(selected.filter(c => c.id !== courseId));
+    if (ok) persistSchedule(selected.filter(c => c.id !== courseId));
   }
 
   function clearSchedule() {
     if (selected.length === 0) { alert("課表已是空的"); return; }
     const semText = semester ? `「${semesterLabel(semester)}」的` : "整個";
-    if (confirm(`確定要清空${semText}課表嗎？\n（其他學期的課表不受影響；按「儲存課表」後才會清掉已存的）`)) setSelected([]);
+    if (confirm(`確定要清空${semText}課表嗎？\n（其他學期的課表不受影響；確認後會自動儲存）`)) persistSchedule([]);
   }
 
-  // 只儲存「目前學期」的課表；silent = 切換學期時自動儲存，成功不跳提示
-  async function saveSchedule({ silent = false } = {}) {
-    const semText = semester ? semesterLabel(semester) : "";
-    if (!silent && selected.length === 0) {
-      if (!confirm(`目前${semText ? "「" + semText + "」的" : ""}課表是空的。\n儲存後會清掉這學期之前存過的課表，確定要儲存嗎？`)) return false;
+  // 只在伺服器確認後更新畫面；讀取失敗時禁止用空清單覆蓋既有課表。
+  async function persistSchedule(next) {
+    if (saving.current) {
+      alert("正在儲存上一筆變更，請稍後再操作。");
+      return false;
     }
+    if (!semester || loadedSemester.current !== semester) {
+      alert("課表尚未載入，請稍後再試。若持續發生，請重新整理頁面。");
+      return false;
+    }
+    saving.current = true;
+    setPendingSave(true);
     try {
-      const body = { courseIds: selected.map(c => c.id) };
-      if (semester) body.semester = semester;
+      const body = { semester, courseIds: next.map(c => c.id) };
       const data = await apiFetch("/api/planner", { method: "PUT", body });
-      setSavedKey(scheduleKey(selected));
-      if (!silent) {
-        let msg = `✅ ${semText ? semText + "的" : ""}課表已儲存！\n共 ${data.saved ?? selected.length} 門課、${totalCredits(selected)} 學分\n之後登入或切回這個學期，會自動載入這份課表。`;
-        if (data.skipped) msg += `\n\n（有 ${data.skipped} 門課不是這學期的課或找不到，沒有存到）`;
-        alert(msg);
-      }
+      if (!data?.ok || data.skipped || data.saved !== next.length) throw new Error("部分課程未儲存");
+      setSelected(next);
       return true;
     } catch (e) {
-      alert(`儲存失敗：${e.message}`);
+      alert("無法確認課表是否已儲存，將重新讀取課表。\n" + e.message);
+      await loadSavedSchedule(semester);
       return false;
+    } finally {
+      saving.current = false;
+      setPendingSave(false);
     }
   }
 
@@ -373,16 +379,15 @@ export function AppProvider({ user, onLogout, children }) {
   }, []);
 
   const value = {
-    user, onLogout, homeDept, changeHomeDept, records, setRecords, loadState, setLoadState,
+    user, onLogout: () => saving.current ? alert("課表儲存中，請稍後再登出。") : onLogout(), homeDept, changeHomeDept, records, setRecords, loadState, setLoadState,
     section, setSection, detailCourse, setDetailCourse, pwOpen, setPwOpen,
     semesters, semester, changeSemester, effectiveSemester,
-    selected, addCourse, addPlan, removeCourse, clearSchedule, saveSchedule,
-    isDirty: !!semester && scheduleKey(selected) !== savedKey,
+    selected, addCourse, addPlan, removeCourse, clearSchedule,
     favoriteIds, toggleFavorite,
     depts, changeDepts,
     searchMode, setSearchMode, term, setTerm, applySearch, showAll, page, setPage,
     favoritesMode, filters, clickFilter, list,
     smartResult, runSmart,
   };
-  return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
+  return <AppContext.Provider value={value}>{children}{pendingSave && <div role="status" style={{position:"fixed",bottom:20,right:20,zIndex:9999,background:"#007d66",color:"white",padding:"8px 16px",borderRadius:8}}>課表儲存中…</div>}</AppContext.Provider>;
 }

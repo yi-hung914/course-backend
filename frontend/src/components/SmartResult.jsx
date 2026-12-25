@@ -52,11 +52,11 @@ function Plan({ plan, index, need }) {
       <Grid courses={plan.courses} />
       <div className="as-plan-foot">
         <button className="as-btn main" disabled={addedCount !== null}
-          onClick={() => { const n = addPlan(plan.courses); if (n !== null) setAddedCount(n); }}>
+          onClick={async () => { const n = await addPlan(plan.courses); if (n !== null) setAddedCount(n); }}>
           {addedCount !== null ? "已加入課表 ✓" : "整個方案加入課表"}
         </button>
         {addedCount !== null && (
-          <span style={{ marginLeft: 8, fontSize: ".85em", color: "#007d66" }}>已加入 {addedCount} 門課，記得到「我的課表」按「儲存課表」</span>
+          <span style={{ marginLeft: 8, fontSize: ".85em", color: "#007d66" }}>已加入 {addedCount} 門課</span>
         )}
       </div>
     </div>

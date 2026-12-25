@@ -17,7 +17,7 @@ const pad2 = n => String(n).padStart(2, "0");
 const esc = str => String(str).replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
 
 export default function SchedulePage() {
-  const { selected, semesters, semester, changeSemester, removeCourse, clearSchedule, saveSchedule, user } = useApp();
+  const { selected, semesters, semester, changeSemester, removeCourse, clearSchedule, user } = useApp();
   const tableRef = useRef(null);
   const [exporting, setExporting] = useState(false);
 
@@ -208,7 +208,6 @@ export default function SchedulePage() {
 
       <div className="button-group">
         <button onClick={clearSchedule} style={{ backgroundColor: "#ff6b6b", color: "white" }}>清空課表</button>{" "}
-        <button onClick={() => saveSchedule()} style={{ backgroundColor: "#007d66", color: "white" }}>儲存課表</button>{" "}
         <button onClick={checkAllConflicts} className="check-conflict-btn">檢查衝堂</button>{" "}
         <button disabled={exporting} onClick={exportPdf} style={{ backgroundColor: "#3b6fb6", color: "white" }}>
           {exporting ? "PDF 產生中..." : "匯出 PDF"}

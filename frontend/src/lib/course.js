@@ -1,5 +1,5 @@
 // ===== 課程相關的共用小工具（沒有畫面，純計算） =====
-import { DEPT_MAP } from "../data/departments.js";
+import { offeringName } from "../data/departments.js";
 
 // 校方開課代碼的第 6～9 碼為科目代號，保留前導零及非標準課號。
 export function subjectCode(code) {
@@ -48,7 +48,7 @@ export function normalizeCourseFromApi(c) {
     credit: Number(c.credits ?? c.credit ?? 0),
     teacher: c.teacher || "未提供",
     deptCode,
-    dept: DEPT_MAP[deptCode] || deptCode || "未分類",
+    dept: offeringName(deptCode),
     location: foundLoc || (pickLocation(c) || "").trim() || "",
     desc: c.desc || "",
     type: c.required === true ? "core" : "elective",

@@ -162,8 +162,8 @@ export function createAdminRouter({ prisma, bcrypt }) {
 
   /* ---------- 課程查詢 ---------- */
   router.get("/courses", wrap(async (req, res) => {
-    const page = Math.max(1, Number(req.query.page || 1));
-    const pageSize = Math.min(100, Math.max(1, Number(req.query.pageSize || 20)));
+    const page = Math.max(1, Math.floor(Number(req.query.page)) || 1);   // 【修改】page=abc 時當成第 1 頁
+    const pageSize = Math.min(100, Math.max(1, Math.floor(Number(req.query.pageSize)) || 20));
     const semester = String(req.query.semester || "").trim();
     const q = String(req.query.q || "").trim();
 
@@ -303,8 +303,8 @@ export function createAdminRouter({ prisma, bcrypt }) {
 
   /* ---------- 帳號管理 ---------- */
   router.get("/users", wrap(async (req, res) => {
-    const page = Math.max(1, Number(req.query.page || 1));
-    const pageSize = Math.min(100, Math.max(1, Number(req.query.pageSize || 20)));
+    const page = Math.max(1, Math.floor(Number(req.query.page)) || 1);   // 【修改】page=abc 時當成第 1 頁
+    const pageSize = Math.min(100, Math.max(1, Math.floor(Number(req.query.pageSize)) || 20));
     const q = String(req.query.q || "").trim();
     const role = String(req.query.role || "").trim();
 

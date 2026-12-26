@@ -47,7 +47,7 @@ function isOverlap(aStart, aEnd, bStart, bEnd) {
 export async function addPlannerItem(req, res) {
   try {
     // ===== 基本檢查 =====
-    const userId = req.header("x-user-id");
+    const userId = req.userId;   // 【修改】由 requireAuth 驗證登入憑證後取得，不再相信前端傳來的 x-user-id
     const { courseId } = req.body || {};
 
     console.log("ADD PLANNER HIT:", { userId, courseId });
@@ -55,7 +55,7 @@ export async function addPlannerItem(req, res) {
     if (!userId) {
       return res.status(401).json({
         error: "UNAUTHORIZED",
-        message: "缺少 x-user-id",
+        message: "請先登入",
       });
     }
 
@@ -307,7 +307,7 @@ return res.status(409).json({
 // 【新增】整份課表的儲存 / 讀取
 //   前端「儲存課表」是把目前整份課表存起來（不是一門一門加），
 //   所以用「整份覆蓋」的方式：先刪掉這個使用者舊的，再存新的。
-//   身分一樣沿用 x-user-id（跟上面的 addPlannerItem 相同做法）。
+//   【修改】身分改由登入憑證（JWT）驗證，見 planner.routes.js 的 requireAuth。
 // =====================================================================
 
 // PUT /api/planner   body: { courseIds: ["...", "..."], semester: "1141" }
@@ -316,9 +316,9 @@ return res.status(409).json({
 //   沒帶 semester → 跟以前一樣整份覆蓋（相容舊版前端）。
 export async function savePlanner(req, res) {
   try {
-    const userId = req.header("x-user-id");
+    const userId = req.userId;   // 【修改】由 requireAuth 驗證登入憑證後取得，不再相信前端傳來的 x-user-id
     if (!userId) {
-      return res.status(401).json({ ok: false, message: "缺少 x-user-id，請重新登入" });
+      return res.status(401).json({ ok: false, message: "請先登入" });
     }
 
     const raw = req.body?.courseIds;
@@ -372,9 +372,9 @@ export async function savePlanner(req, res) {
 //   【修改】有帶 semester → 只回傳該學期的課；沒帶 → 全部（相容舊版）
 export async function getPlanner(req, res) {
   try {
-    const userId = req.header("x-user-id");
+    const userId = req.userId;   // 【修改】由 requireAuth 驗證登入憑證後取得，不再相信前端傳來的 x-user-id
     if (!userId) {
-      return res.status(401).json({ ok: false, message: "缺少 x-user-id，請重新登入" });
+      return res.status(401).json({ ok: false, message: "請先登入" });
     }
 
     const rows = await prisma.planner.findMany({

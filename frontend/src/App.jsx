@@ -1,5 +1,5 @@
-import React, { useState } from "react";
-import { setAuth } from "./api.js";
+import React, { useEffect, useState } from "react";
+import { setAuth, setReauthHandler } from "./api.js";
 import { clearRecCache } from "./lib/assistant.js";
 import { AppProvider, useApp } from "./AppContext.jsx";
 import LoginPage from "./components/LoginPage.jsx";
@@ -11,10 +11,19 @@ import SchedulePage from "./components/SchedulePage.jsx";
 import TranscriptPage from "./components/TranscriptPage.jsx";
 import CourseDetailModal from "./components/CourseDetailModal.jsx";
 import PasswordModal from "./components/PasswordModal.jsx";
+import ReauthDialog from "./components/ReauthDialog.jsx";
 
 export default function App() {
   // session = 登入後的資訊；null = 顯示登入畫面
   const [session, setSession] = useState(null);
+  const [reauth, setReauth] = useState(null);   // 登入過期時 = { resolve }，顯示重新登入視窗
+
+  // 登入期間：任何 API 回「登入已過期」時，跳出重新登入視窗並等使用者處理
+  useEffect(() => {
+    if (!session) return;
+    setReauthHandler(() => new Promise(resolve => setReauth({ resolve })));
+    return () => setReauthHandler(null);
+  }, [session]);
 
   if (!session) return <LoginPage onLogin={setSession} />;
 
@@ -25,9 +34,17 @@ export default function App() {
     setSession(null);
   };
 
+  // 重新登入視窗關閉：ok = true 已重新登入（繼續剛才的動作）；false = 選擇登出
+  const finishReauth = ok => {
+    reauth?.resolve(ok);
+    setReauth(null);
+    if (!ok) logout();
+  };
+
   return (
     <AppProvider key={session.loginAt} user={session.displayId} onLogout={logout}>
       <MainLayout />
+      {reauth && <ReauthDialog user={session.displayId} onDone={finishReauth} />}
     </AppProvider>
   );
 }

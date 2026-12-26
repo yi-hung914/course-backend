@@ -134,41 +134,17 @@ app.post("/api/admin/import/raw-courses", requireImportSecret, async (req, res) 
   data: items,
   skipDuplicates: true,
 });
-// ===== DEBUG APIs（只用來檢查 DB 狀態） =====
-app.get("/api/admin/debug-counts", async (req, res) => {
-  try {
-    const raw = await prisma.rawCourse.count();
-    const course = await prisma.course.count();
-    const section = await prisma.section.count();
-    const schedule = await prisma.schedule.count();
-
-    res.json({
-      ok: true,
-      raw,
-      course,
-      section,
-      schedule,
-    });
+    res.json({ ok: true, inserted: created.count });
   } catch (e) {
     console.error(e);
-    res.status(500).json({ ok: false, message: e.message });
+    res.status(500).json({ ok: false, message: "IMPORT_FAILED" });
   }
 });
 
-app.get("/api/admin/debug-counts", requireImportSecret, async (req, res) => {
-  try {
-    const raw = await prisma.rawCourse.count();
-    const course = await prisma.course.count();
-    const section = await prisma.section.count();
-    const schedule = await prisma.schedule.count();
-    res.json({ ok: true, raw, course, section, schedule });
-  } catch (e) {
-    console.error(e);
-    res.status(500).json({ ok: false, message: e?.message || String(e) });
-  }
-});
-
-app.get("/api/admin/debug-sample-raw", async (req, res) => {
+// ===== DEBUG APIs（只用來檢查 DB 狀態，要帶 x-import-secret）=====
+// 【修改】原本寫在「匯入 raw courses」裡面：每匯入一次就重複註冊，而且其中一支沒有密鑰保護。
+//   debug-counts 在下面已經有一支有保護的版本，這裡只保留 debug-sample-raw 並加上保護。
+app.get("/api/admin/debug-sample-raw", requireImportSecret, async (req, res) => {
   try {
     const one = await prisma.rawCourse.findFirst({
       orderBy: { createdAt: "desc" },
@@ -177,14 +153,6 @@ app.get("/api/admin/debug-sample-raw", async (req, res) => {
   } catch (e) {
     console.error(e);
     res.status(500).json({ ok: false, message: e.message });
-  }
-});
-
-
-    res.json({ ok: true, inserted: created.count });
-  } catch (e) {
-    console.error(e);
-    res.status(500).json({ ok: false, message: "IMPORT_FAILED" });
   }
 });
 
@@ -250,7 +218,7 @@ function getAccessSecret() {
 }
 
 function accessTtl() {
-  return process.env.ACCESS_TOKEN_TTL || "15m";
+  return process.env.ACCESS_TOKEN_TTL || "12h";   // 【修改】預設 12 小時（原本 15 分鐘，上課、展示時很容易過期）
 }
 
 // 允許用 .env 控制（沒有就用 14 天）
@@ -368,23 +336,16 @@ app.post("/api/auth/login", async (req, res) => {
   try {
     const { email, password } = req.body ?? {};
     const secret = getAccessSecret();
+    // 【修改】不再把帳號、密碼雜湊印到伺服器紀錄（Render 的 log 看得到）；帳號密碼一定要是文字
 
-    console.log("[LOGIN] email=", email, "hasPassword=", !!password, "secretLen=", String(secret || "").length);
-
-    if (!email || !password || !secret) {
+    if (typeof email !== "string" || typeof password !== "string" || !email || !password || !secret) {
       return res.status(400).json({ ok: false, message: "登入失敗" });
     }
 
     const user = await prisma.user.findUnique({ where: { email } });
-    console.log("[LOGIN] foundUser=", !!user);
-
     if (!user) return authError(res, "ACCESS_INVALID");
 
-    console.log("[LOGIN] hashPrefix=", String(user.passwordHash || "").slice(0, 4)); // 看是不是 $2b$ / $2a$
-
     const ok = await bcrypt.compare(password, user.passwordHash);
-    console.log("[LOGIN] passwordMatch=", ok);
-
     if (!ok) return authError(res, "ACCESS_INVALID");
 
     const accessToken = jwt.sign({ sub: user.id }, secret, { expiresIn: accessTtl() });

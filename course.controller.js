@@ -172,13 +172,23 @@ async function buildDeptWhere(req) {
   return { where, deptRaw, deptList };
 }
 
+// 【新增】頁碼、每頁筆數防呆：網址被改成 page=abc 時當成第 1 頁，不要讓資料庫查詢出錯
+function toPage(v) {
+  const n = Math.floor(Number(v));
+  return Number.isFinite(n) && n >= 1 ? n : 1;
+}
+function toPageSize(v) {
+  const n = Math.floor(Number(v));
+  return Number.isFinite(n) && n >= 1 ? Math.min(200, n) : 50;
+}
+
 /**
  * GET /api/courses
  */
 export async function listCourses(req, res) {
   try {
-    const page = Math.max(1, Number(req.query.page || 1));
-    const pageSize = Math.min(200, Math.max(1, Number(req.query.pageSize || 50)));
+    const page = toPage(req.query.page);
+    const pageSize = toPageSize(req.query.pageSize);
 
     const { where, deptRaw, deptList } = await buildDeptWhere(req);
 
@@ -218,8 +228,8 @@ export async function listCourses(req, res) {
 export async function searchCourses(req, res) {
   try {
     const q = String(req.query.q || "").trim();
-    const page = Math.max(1, Number(req.query.page || 1));
-    const pageSize = Math.min(200, Math.max(1, Number(req.query.pageSize || 50)));
+    const page = toPage(req.query.page);
+    const pageSize = toPageSize(req.query.pageSize);
 
     const { where: deptWhere, deptRaw, deptList } = await buildDeptWhere(req);
 

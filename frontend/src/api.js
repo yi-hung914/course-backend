@@ -23,21 +23,47 @@ export function setAuth(token, userId) {
   }
 }
 
-// 統一的 API 呼叫函式：自動帶 token、x-user-id，錯誤時丟出後端的訊息
+// ===== 登入過期處理 =====
+//   登入憑證有期限，過期後後端回 401（code: ACCESS_INVALID）。
+//   這時跳出「重新輸入密碼」視窗，登入成功後自動重送剛才的請求，畫面上的資料不會不見。
+//   App.jsx 會用 setReauthHandler 註冊顯示視窗的函式；回傳 true = 已重新登入，false = 使用者選擇登出
+let reauthHandler = null;
+let reauthPromise = null;   // 同時有好幾個請求過期時，只跳一次視窗
+export function setReauthHandler(fn) { reauthHandler = fn; }
+function reauth() {
+  if (!reauthHandler) return Promise.resolve(false);
+  if (!reauthPromise) reauthPromise = reauthHandler().finally(() => { reauthPromise = null; });
+  return reauthPromise;
+}
+
+// 統一的 API 呼叫函式：自動帶登入憑證（token），錯誤時丟出後端的訊息
 export async function apiFetch(path, { method = "GET", body, signal, headers = {} } = {}) {
-  const res = await fetch(`${API_BASE}${path}`, {
+  const send = () => fetch(`${API_BASE}${path}`, {
     method, signal,
     credentials: "include",
     headers: {
       "Content-Type": "application/json",
       ...(auth.accessToken ? { Authorization: `Bearer ${auth.accessToken}` } : {}),
+      // 舊版後端用 x-user-id 認人；新版改看 token、不採用這個欄位。保留是為了部署交接那幾分鐘也能用
       ...(auth.userId ? { "x-user-id": auth.userId } : {}),
       ...headers,
     },
     body: body ? JSON.stringify(body) : undefined,
   });
 
-  const text = await res.text();
+  let res = await send();
+  let text = await res.text();
+
+  // 登入過期 → 請使用者重新輸入密碼，成功後重送一次（登入、註冊本身不用）
+  if (res.status === 401 && auth.accessToken && !path.startsWith("/api/auth/login") && !path.startsWith("/api/auth/register")) {
+    let code = "";
+    try { code = JSON.parse(text)?.code || ""; } catch { /* 不是 JSON */ }
+    if (code === "ACCESS_INVALID" && await reauth()) {
+      res = await send();
+      text = await res.text();
+    }
+  }
+
   let data = null;
   try { data = text ? JSON.parse(text) : null; } catch { data = { raw: text }; }
 

@@ -6,6 +6,7 @@
 import { apiFetch } from "../api.js";
 import { DEPT_MAP } from "../data/departments.js";
 import { normalizeCourseFromApi, courseTypeLabel, coursesOverlap, hasTimeConflict } from "./course.js";
+import { takenChecker } from "./slots.js";
 
 export const AS_EXAMPLES = [
   "我是資管系三年級，想加強程式能力",
@@ -131,10 +132,21 @@ async function asFetch(r, pageSize, ctx, opts) {
 
 // 找課
 async function asSearch(r, ctx) {
-  const SHOW = 6;
-  const { total, items } = await asFetch(r, SHOW, ctx);
+  const SHOW = 6;   // 一開始先顯示幾門，其餘按「顯示更多」
+  // 一次抓最多 200 門：可以展開顯示更多，也夠扣掉已修過的課
+  const { total, items } = await asFetch(r, 200, ctx);
+  const fresh = ctx.taken ? items.filter(c => !ctx.taken(c)) : items;
+  const excluded = items.length - fresh.length;
   const onlyKeyword = r.keyword && !(r.days.size || r.noDays.size || r.slots.size || r.credits.size || r.kinds.size || r.grades.size);
-  return { kind: "search", tags: asTags(r, ctx), total, items, show: SHOW, onlyKeyword, keyword: r.keyword };
+  return {
+    kind: "search", tags: withTakenTag(asTags(r, ctx), excluded),
+    total: total - excluded, items: fresh, show: SHOW, onlyKeyword, keyword: r.keyword,
+  };
+}
+
+// 結果標籤加上「已排除修過的 N 門課」
+function withTakenTag(tags, n) {
+  return n > 0 ? [...tags, `已排除你修過的 ${n} 門課`] : tags;
 }
 
 // 排課推薦：找出不衝堂、剛好湊滿 need 學分的組合
@@ -144,7 +156,9 @@ async function asPlan(r, ctx) {
   const { items } = await asFetch(r, 200, ctx, { withCredits: true });
   const names = new Set(selected.map(c => c.name));
   const seen = new Set();
+  let excluded = 0;
   const cand = items.filter(c => {
+    if (ctx.taken && ctx.taken(c)) { excluded++; return false; }   // 修課紀錄裡已經拿到學分的課
     if (!(c.credit > 0 && c.credit <= need)) return false;
     if (!c.time.length) return false;                        // 沒有上課時間的課無法檢查衝堂
     if (selected.some(x => x.id === c.id)) return false;
@@ -154,7 +168,7 @@ async function asPlan(r, ctx) {
     return true;
   }).sort((a, b) => b.credit - a.credit).slice(0, 60);
 
-  const result = { kind: "plan", tags: asTags(r, ctx), need, cand: [], plans: [], totalPlans: 0 };
+  const result = { kind: "plan", tags: withTakenTag(asTags(r, ctx), excluded), need, cand: [], plans: [], totalPlans: 0 };
   if (cand.length === 0) return result;
 
   // 深度優先搜尋，最多 4 門課；找到的方案依「門數少、上課天數少」排序
@@ -371,10 +385,12 @@ export function recScore(c, prof, selected = []) {
 async function recRecommend(prof, ctx) {
   const items = await recLoadAll(ctx.semester);
   const picked = new Map();   // 同名的課只留分數最高的一班
+  const takenNames = new Set();
   for (const c of items) {
     if (ctx.selected.some(x => x.id === c.id)) continue;
     const r = recScore(c, prof, ctx.selected);
     if (!r) continue;
+    if (ctx.taken && ctx.taken(c)) { takenNames.add(c.name); continue; }   // 相關但已經修過、拿到學分的課不推
     const old = picked.get(c.name);
     if (!old || r.score > old.score) picked.set(c.name, { c, ...r });
   }
@@ -385,8 +401,10 @@ async function recRecommend(prof, ctx) {
   if (prof.grade) tags.push(`${prof.grade} 年級`);
   prof.topics.forEach(tp => tags.push(`目標：${tp.name}`));
   prof.words.forEach(w => tags.push(`想學：${w}`));
+  if (takenNames.size) tags.push(`已排除你修過的 ${takenNames.size} 門課`);
 
-  const top = list.slice(0, 5);
+  // 全部相關的課都回傳（依分數排好），畫面先顯示前 5 門，可以再展開
+  const top = list;
   const best = top[0]?.score || 1;
   return {
     kind: "rec", tags, poolSize: items.length, count: list.length,
@@ -395,8 +413,10 @@ async function recRecommend(prof, ctx) {
 }
 
 // 判斷這句話是要推薦、排課還是找課，回傳結果資料（畫面由 SmartResult 元件負責）
-//   ctx = { semester, depts, selected }
-export async function asAnswer(text, ctx) {
+//   ctx = { semester, depts, selected, records }
+//   ctx.records = 修課紀錄；有上傳的話，已經拿到學分的課不會出現在結果裡
+export async function asAnswer(text, ctxIn) {
+  const ctx = { ...ctxIn, taken: takenChecker(ctxIn.records) };
   const r = asParse(text);
   const prof = recParseProfile(text);
   const hasCond = r.days.size || r.noDays.size || r.slots.size || r.credits.size || r.kinds.size || r.grades.size || r.keyword;

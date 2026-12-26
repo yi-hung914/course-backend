@@ -22,6 +22,13 @@ function completed(r, c) {
     (code && subjectCode(code) === subjectCode(full) && r.name === c.name);
 }
 
+// 修課紀錄裡「已經拿到學分」的課 → 回傳判斷函式（智慧助理和空堂找課用同一套比對規則）
+//   沒有修課紀錄時回傳 null，代表不用排除
+export function takenChecker(records) {
+  const passed = (records || []).filter(r => isScore(String(r.score ?? "").trim()) && isPassed(r));
+  return passed.length ? c => passed.some(r => completed(r, c)) : null;
+}
+
 export function slotOptions(courses, { day, start, end, selected, records, homeDept }) {
   const passed = records.filter(r => isScore(String(r.score ?? "").trim()) && isPassed(r));
   const totals = electiveSummary(homeDept, records, selected);

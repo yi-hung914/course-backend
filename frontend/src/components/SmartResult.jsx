@@ -1,5 +1,5 @@
 // 智慧助理的回答（顯示在課程列表的位置）
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import { useApp } from "../AppContext.jsx";
 import { courseTypeLabel, formatCourseTime } from "../lib/course.js";
 
@@ -42,6 +42,32 @@ function Grid({ courses }) {
   return <div className="smart-grid">{courses.map(c => <AsCourse key={c.id} course={c} />)}</div>;
 }
 
+// 先顯示前幾門，下面放「顯示更多」「顯示全部」「收起」按鈕
+function MoreList({ items, initial, step = 10, render }) {
+  const [shown, setShown] = useState(initial);
+  const top = useRef(null);
+  const n = Math.min(shown, items.length);
+  // 收起時捲回清單開頭，不然畫面會停在很下面
+  const collapse = () => { setShown(initial); top.current?.scrollIntoView({ behavior: "smooth", block: "start" }); };
+  return (
+    <>
+      <div className="smart-grid" ref={top}>{items.slice(0, n).map(render)}</div>
+      {items.length > initial && (
+        <div className="as-more">
+          <span className="as-more-count">目前顯示 {n} / {items.length} 門</span>
+          {n < items.length && (
+            <>
+              <button className="as-btn" onClick={() => setShown(n + step)}>顯示更多（再 {Math.min(step, items.length - n)} 門）</button>
+              <button className="as-btn main" onClick={() => setShown(items.length)}>顯示全部 {items.length} 門</button>
+            </>
+          )}
+          {n >= items.length && <button className="as-btn" onClick={collapse}>收起</button>}
+        </div>
+      )}
+    </>
+  );
+}
+
 // 一個排課方案
 function Plan({ plan, index, need }) {
   const { addPlan } = useApp();
@@ -77,8 +103,11 @@ function Body({ r }) {
           {r.onlyKeyword ? <Help prefix={`找不到課名或老師含有「${r.keyword}」的課程。`} /> : "找不到符合的課程，可以少一個條件再試試看。"}</>;
       }
       return <>我理解的條件：<Tags tags={r.tags} />
-        共找到 <b>{r.total}</b> 門課{r.total > r.show ? `，先列出前 ${r.show} 門（可以再加條件縮小範圍）` : ""}：
-        <Grid courses={r.items} /></>;
+        共找到 <b>{r.total}</b> 門課：
+        <MoreList key={r.text} items={r.items} initial={r.show} step={12} render={c => <AsCourse key={c.id} course={c} />} />
+        {r.total > r.items.length && (
+          <div className="i" style={{ marginTop: 8, fontSize: ".8em", color: "#888" }}>這裡最多列出前 {r.items.length} 門，可以再加條件縮小範圍。</div>
+        )}</>;
 
     case "plan":
       if (r.plans.length === 0 && r.cand.length === 0) {
@@ -96,17 +125,15 @@ function Body({ r }) {
         return <>我理解的背景與目標：<Tags tags={r.tags} />在這個學期的課程裡，找不到和你目標相關的課。可以換個說法，例如「想加強資料分析」「對心理學有興趣」。</>;
       }
       return <>我理解的背景與目標：<Tags tags={r.tags} />
-        從 {r.poolSize} 門課中，找到 <b>{r.count}</b> 門相關的課，最推薦這 {r.top.length} 門：
-        <div className="smart-grid">
-          {r.top.map((x, i) => (
-            <AsCourse key={x.course.id} course={x.course} prefix={`${i + 1}. `}>
-              <div className="i" style={{ color: "#f5a623" }}>{"★".repeat(x.stars)}{"☆".repeat(5 - x.stars)} 相符度</div>
-              <ul style={{ margin: "4px 0 0 18px", fontSize: ".84em", color: "#444" }}>
-                {x.reasons.map((t, j) => <li key={j}>{t}</li>)}
-              </ul>
-            </AsCourse>
-          ))}
-        </div>
+        從 {r.poolSize} 門課中，找到 <b>{r.count}</b> 門相關的課，依推薦程度排列：
+        <MoreList key={r.text} items={r.top} initial={5} step={10} render={(x, i) => (
+          <AsCourse key={x.course.id} course={x.course} prefix={`${i + 1}. `}>
+            <div className="i" style={{ color: "#f5a623" }}>{"★".repeat(x.stars)}{"☆".repeat(5 - x.stars)} 相符度</div>
+            <ul style={{ margin: "4px 0 0 18px", fontSize: ".84em", color: "#444" }}>
+              {x.reasons.map((t, j) => <li key={j}>{t}</li>)}
+            </ul>
+          </AsCourse>
+        )} />
         <div className="i" style={{ marginTop: 8, fontSize: ".8em", color: "#888" }}>推薦方式：課名和目標的相關程度為主，再依本系、年級、選修、是否衝堂加減分。推薦僅供參考，請以學校選課系統為準。</div></>;
 
     default: return null;

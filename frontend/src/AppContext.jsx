@@ -351,7 +351,7 @@ export function AppProvider({ user, onLogout, children }) {
     setSmartResult({ kind: "loading", text });
     let data;
     try {
-      data = await asAnswer(text, { semester, depts, selected });
+      data = await asAnswer(text, { semester, depts, selected, records });   // records：修課紀錄，排除已修過的課
     } catch (e) {
       data = { kind: "error", message: e.message };
     }

@@ -62,7 +62,7 @@ export default function LoginPage({ onLogin }) {
   return (
     <div id="login-overlay">
       <div className="login-card">
-        <h1>NTUNHS 課程規劃系統</h1>
+        <h1>NTUNHS 課程規劃助手</h1>
         <p>{isReg ? "用學號建立帳號（密碼至少 6 個字）" : "請輸入學號與密碼進入系統"}</p>
         <input type="text" id="username" placeholder="學號" autoComplete="username"
           value={user} onChange={e => setUser(e.target.value)} onKeyDown={onEnter} />

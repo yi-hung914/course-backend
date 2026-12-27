@@ -206,8 +206,8 @@ export default function SchedulePage() {
       </div>
 
       <div className="button-group">
-        <button onClick={clearSchedule} style={{ backgroundColor: "#ff6b6b", color: "white" }}>清空課表</button>{" "}
-        <button onClick={checkAllConflicts} className="check-conflict-btn">檢查衝堂</button>{" "}
+        <button onClick={clearSchedule} style={{ backgroundColor: "#ff6b6b", color: "white" }}>清空課表</button>
+        <button onClick={checkAllConflicts} className="check-conflict-btn">檢查衝堂</button>
         <button disabled={exporting} onClick={exportPdf} style={{ backgroundColor: "#3b6fb6", color: "white" }}>
           {exporting ? "PDF 產生中..." : "匯出 PDF"}
         </button>

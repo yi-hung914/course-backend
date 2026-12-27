@@ -5,7 +5,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useApp } from "../AppContext.jsx";
 import { coursesOverlap, overlapText, formatCourseTime, courseTypeLabel } from "../lib/course.js";
-import { recLoadAll, REC_TOPICS } from "../lib/assistant.js";
+import { recLoadAll } from "../lib/assistant.js";
 import { findAlternatives } from "../lib/alternatives.js";
 import { takenChecker } from "../lib/slots.js";
 
@@ -28,7 +28,7 @@ export default function ConflictDialog() {
     (async () => {
       try {
         const all = await recLoadAll(course.semester || effectiveSemester());
-        if (alive) setAlts(findAlternatives(course, all, { selected, taken: takenChecker(records), topics: REC_TOPICS }));
+        if (alive) setAlts(findAlternatives(course, all, { selected, taken: takenChecker(records) }));
       } catch (e) {
         if (alive) setAlts({ error: e.message });
       }

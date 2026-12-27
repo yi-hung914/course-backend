@@ -26,19 +26,37 @@ function bigrams(s) {
   return set;
 }
 
-// 課名相似度（0～1）：兩個字一組比對有多少相同
-export function nameSimilarity(a, b) {
-  const A = bigrams(cleanName(a)), B = bigrams(cleanName(b));
-  if (!A.size || !B.size) return 0;
-  let same = 0;
-  for (const x of A) if (B.has(x)) same++;
-  return (2 * same) / (A.size + B.size);
+// 每組字的權重：越少見的字越能代表課程主題
+//   整學期超過 5% 的課名都有（例如「健康」「照護」），或原本那門課的系所裡超過 15% 的課名都有
+//   （例如資管系的「資訊」），就分辨不出主題，權重 = 0，不列入比對
+export function bigramWeights(all, target) {
+  const count = list => {
+    const names = [...new Set(list.map(c => c.name))];
+    const df = new Map();
+    for (const n of names) for (const b of bigrams(cleanName(n))) df.set(b, (df.get(b) || 0) + 1);
+    return { df, n: names.length };
+  };
+  const whole = count(all || []);
+  const family = target?.deptCode ? count((all || []).filter(c => sameDeptFamily(c, target))) : { df: new Map(), n: 0 };
+  return b => {
+    const d = whole.df.get(b) || 0;
+    if (whole.n >= 50 && d / whole.n > 0.05) return 0;
+    if (family.n >= 8 && (family.df.get(b) || 0) / family.n > 0.15) return 0;
+    return Math.log(1 + whole.n / (1 + d));   // 越少見權重越高（平滑過，不會變成 0）
+  };
 }
 
-// 課名屬於哪些主題（沿用智慧助理的主題詞庫）
-function topicsOf(name, topics) {
-  const n = String(name || "").toLowerCase();
-  return topics.filter(tp => [...tp.strong, ...tp.weak].some(w => n.includes(w.toLowerCase())));
+// 課名相似度（0～1）：兩個字一組比對，只看有代表性的字（權重 > 0）
+//   至少要有 2 組相同；或其中一門課有代表性的字全部出現在另一門（例如「行銷管理」和「數位行銷」）
+export function nameSimilarity(a, b, weight = () => 1) {
+  const A = [...bigrams(cleanName(a))].filter(x => weight(x) > 0);
+  const B = [...bigrams(cleanName(b))].filter(x => weight(x) > 0);
+  if (!A.length || !B.length) return 0;
+  const shared = A.filter(x => B.includes(x));
+  const smaller = Math.min(A.length, B.length);
+  if (!shared.length || (shared.length < 2 && shared.length < smaller)) return 0;
+  const sum = list => list.reduce((t, x) => t + weight(x), 0);
+  return (2 * sum(shared)) / (sum(A) + sum(B));
 }
 
 const sameKind = (a, b) => a.type === b.type && (a.category === "general") === (b.category === "general");
@@ -56,7 +74,7 @@ export const sameDeptFamily = (a, b) => !!a.deptCode && !!b.deptCode && a.deptCo
 
 // target = 想加但會衝堂的課；all = 同一學期的全部課程；selected = 目前課表
 //   回傳 { sameCourse: [{course, reasons}], similar: [{course, reasons}], requiredOnly }
-export function findAlternatives(target, all, { selected = [], taken = null, topics = [], limit = 5 } = {}) {
+export function findAlternatives(target, all, { selected = [], taken = null, limit = 5 } = {}) {
   const usable = (all || []).filter(c =>
     c.id !== target.id &&
     (!target.semester || !c.semester || c.semester === target.semester) &&
@@ -82,14 +100,12 @@ export function findAlternatives(target, all, { selected = [], taken = null, top
   const requiredOnly = target.type === "core";
   if (requiredOnly) return { sameCourse, similar: [], requiredOnly };
 
-  const myTopics = topicsOf(target.name, topics);
+  const weight = bigramWeights(all, target);
   const picked = new Map();   // 同名的課只留一班
   for (const c of usable) {
     if (c.name === target.name || !sameKind(c, target)) continue;
     if (taken && taken(c)) continue;
-    const shared = topicsOf(c.name, myTopics).length;
-    const sim = nameSimilarity(target.name, c.name);
-    const relevance = shared * 6 + Math.round(sim * 12);
+    const relevance = Math.round(nameSimilarity(target.name, c.name, weight) * 12);
     const sameDept = target.deptCode && c.deptCode === target.deptCode;
     // 通識課彼此都能互換；專業選修只推本系、課名相近的課
     if (target.category !== "general" && (relevance === 0 || !sameDeptFamily(c, target))) continue;
@@ -97,7 +113,7 @@ export function findAlternatives(target, all, { selected = [], taken = null, top
     const sameCredit = c.credit === target.credit;
     const score = relevance + (sameCredit ? 4 : 0) + (sameDept ? 2 : 0) + (c.grade === target.grade ? 1 : 0);
     const reasons = [];
-    if (relevance > 0) reasons.push(shared ? "課程主題相近" : "課名相近");
+    if (relevance > 0) reasons.push("課名相近");
     reasons.push(`同為${courseTypeLabel(c)}`);
     reasons.push(sameCredit ? `同樣 ${c.credit} 學分` : `${c.credit} 學分（原本 ${target.credit} 學分）`);
     if (target.category !== "general") reasons.push("本系開課");

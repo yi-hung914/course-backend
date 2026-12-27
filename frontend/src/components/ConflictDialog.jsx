@@ -84,7 +84,8 @@ function AltGroup({ title, items, button, busy, onPick }) {
         <article key={c.id}>
           <div>
             <div className="cf-name">{c.name}</div>
-            <small>{c.credit} 學分｜{courseTypeLabel(c)}｜{c.teacher}</small>
+            <small>{c.credit} 學分｜{courseTypeLabel(c)}｜{c.grade} 年級｜{c.teacher}</small>
+            <small>開課：{c.dept || "未提供"}</small>
             <small>{formatCourseTime(c.time)}{c.location ? "｜" + c.location : ""}</small>
             <div className="cf-tags">{reasons.map(r => <span key={r}>{r}</span>)}</div>
           </div>

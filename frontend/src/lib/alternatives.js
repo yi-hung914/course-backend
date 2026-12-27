@@ -54,9 +54,11 @@ export function findAlternatives(target, all, { selected = [], taken = null, top
   // 1. 同一門課的其他班
   const sameCourse = usable
     .filter(c => c.name === target.name)
+    .sort((a, b) => Number(b.deptCode === target.deptCode) - Number(a.deptCode === target.deptCode))   // 同系所開的班排前面
     .slice(0, limit)
     .map(c => {
       const reasons = ["同一門課的另一班"];
+      if (c.deptCode !== target.deptCode) reasons.push("不同開課單位，請確認能否選修");
       const known = t => t && t !== "未提供";   // 沒有教師資料時不比較
       if (known(c.teacher)) reasons.push(c.teacher === target.teacher ? "同一位老師" : `授課教師：${c.teacher}`);
       return { course: c, reasons };

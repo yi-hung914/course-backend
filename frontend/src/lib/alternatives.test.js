@@ -58,3 +58,11 @@ test("沒有教師資料時，不顯示「同一位老師」", () => {
   const r = findAlternatives(target, [target, mk("a2", "休閒與生活", { teacher: "未提供", time: [t(1, 3, 4)] })], { selected: [mk("x", "程式設計")], topics });
   assert.deepEqual(r.sameCourse[0].reasons, ["同一門課的另一班"]);
 });
+
+test("同名課程：同系所開的班排前面，外系開的班提醒確認", () => {
+  const target = mk("a1", "會計學", { deptCode: "IM" });
+  const all = [target, mk("o1", "會計學", { deptCode: "HM", time: [t(1, 1)] }), mk("o2", "會計學", { deptCode: "IM", time: [t(1, 2)] })];
+  const r = findAlternatives(target, all, { selected: [mk("x", "統計學")], topics });
+  assert.deepEqual(r.sameCourse.map(x => x.course.id), ["o2", "o1"]);
+  assert.ok(r.sameCourse[1].reasons.includes("不同開課單位，請確認能否選修"));
+});

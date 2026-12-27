@@ -40,12 +40,38 @@ test("必修只找同一門課的其他班", () => {
   assert.equal(r.similar.length, 0);
 });
 
-test("專業選修：無關又不同系的課不推", () => {
-  const target = mk("t", "行銷管理", { category: "major", deptCode: "IM" });
-  const all = [target, mk("o", "解剖學", { category: "major", deptCode: "NU", time: [t(1, 1)] }),
-    mk("p", "數位行銷", { category: "major", deptCode: "HM", time: [t(1, 2)] })];
+test("專業選修：只推本系課名相近的課；外系只列同名的班", () => {
+  const im = { category: "major", deptCode: "22140", dept: "四年制資訊管理系" };
+  const target = mk("t", "行銷管理", im);
+  const all = [target,
+    mk("a", "數位行銷", { ...im, time: [t(1, 2)] }),                                          // 本系、相近 → 推
+    mk("b", "二技數位行銷", { ...im, deptCode: "22120", dept: "二年制資訊管理系", time: [t(1, 3)] }), // 同系二技、相近 → 推
+    mk("c", "網路行銷", { category: "major", deptCode: "21140", dept: "四年制健康事業管理系", time: [t(1, 4)] }), // 外系 → 不推
+    mk("d", "資料庫管理", { ...im, time: [t(1, 5)] }),                                         // 本系但不相近（只有「管理」）→ 依相似度
+    mk("e", "行銷管理", { category: "major", deptCode: "21140", dept: "四年制健康事業管理系", time: [t(1, 6)] }), // 外系同名 → 同一門課
+  ];
   const r = findAlternatives(target, all, { selected: [mk("x", "統計學")], topics });
-  assert.deepEqual(r.similar.map(x => x.course.id), ["p"]);
+  assert.ok(r.similar.every(x => x.course.deptCode.startsWith("221")));
+  assert.ok(!r.similar.some(x => x.course.id === "c"));
+  assert.ok(r.similar.some(x => x.course.id === "a") && r.similar.some(x => x.course.id === "b"));
+  assert.deepEqual(r.sameCourse.map(x => x.course.id), ["e"]);
+  assert.ok(r.similar[0].reasons.includes("本系開課"));
+});
+
+test("大學部只推大學部，研究所只推研究所", () => {
+  const ug = { category: "major", deptCode: "22140", dept: "四年制資訊管理系" };
+  const gr = { category: "major", deptCode: "22160", dept: "資訊管理系碩士班" };
+  const target = mk("t", "資料探勘", ug);
+  const all = [target,
+    mk("g1", "資料探勘", { ...gr, time: [t(1, 1)] }),       // 碩士班同名 → 不列
+    mk("g2", "資料探勘研究", { ...gr, time: [t(1, 2)] }),   // 碩士班相近 → 不列
+    mk("u1", "資料探勘實務", { ...ug, time: [t(1, 3)] }),   // 大學部相近 → 列
+  ];
+  const r = findAlternatives(target, all, { selected: [mk("x", "統計學")], topics });
+  assert.equal(r.sameCourse.length, 0);
+  assert.deepEqual(r.similar.map(x => x.course.id), ["u1"]);
+  const r2 = findAlternatives({ ...all[1], id: "gt" }, all, { selected: [mk("x", "統計學")], topics });
+  assert.deepEqual(r2.sameCourse.map(x => x.course.id), ["g1"]);
 });
 
 test("課名相似度：去掉概論等常見詞", () => {

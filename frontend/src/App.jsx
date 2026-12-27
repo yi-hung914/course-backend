@@ -12,6 +12,7 @@ import TranscriptPage from "./components/TranscriptPage.jsx";
 import CourseDetailModal from "./components/CourseDetailModal.jsx";
 import PasswordModal from "./components/PasswordModal.jsx";
 import ReauthDialog from "./components/ReauthDialog.jsx";
+import ConflictDialog from "./components/ConflictDialog.jsx";
 
 export default function App() {
   // session = 登入後的資訊；null = 顯示登入畫面
@@ -50,7 +51,7 @@ export default function App() {
 }
 
 function MainLayout() {
-  const { section } = useApp();
+  const { section, conflictReq } = useApp();
   return (
     <div id="app-content">
       <Navbar />
@@ -71,6 +72,7 @@ function MainLayout() {
       </div>
       <CourseDetailModal />
       <PasswordModal />
+      {conflictReq && <ConflictDialog />}
     </div>
   );
 }

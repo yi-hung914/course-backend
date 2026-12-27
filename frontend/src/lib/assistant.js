@@ -203,7 +203,7 @@ async function asPlan(r, ctx) {
 
 // ===== 興趣導向推薦 =====
 //   詞庫：每個目標有「別名」（學生會怎麼說）、「強相關詞」「弱相關詞」（課名裡會出現的字）
-const REC_TOPICS = [
+export const REC_TOPICS = [
   { name: "程式能力", alias: ["程式", "寫程式", "coding", "code", "軟體開發", "工程師", "開發能力", "寫code"],
     strong: ["程式", "物件導向", "軟體", "演算法", "資料結構", "網頁", "Python", "Java", "資料庫", "系統分析", "系統規劃", "數位訊號"],
     weak: ["資訊", "電腦", "人工智慧", "網路", "統計套裝", "R語言", "SAS", "開放軟體", "數位"] },
@@ -310,7 +310,8 @@ export function recParseProfile(text) {
   return prof;
 }
 
-async function recLoadAll(semester) {
+// 抓一個學期的全部課程（有暫存；衝堂替代方案也用這份）
+export async function recLoadAll(semester) {
   const sem = semester || "";
   if (recCache.items && recCache.semester === sem) return recCache.items;
   const all = [];

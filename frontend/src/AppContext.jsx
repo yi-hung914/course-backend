@@ -28,6 +28,7 @@ export function AppProvider({ user, onLogout, children }) {
   // ---------- 畫面 ----------
   const [section, setSection] = useState("courses");          // courses | schedule | analysis
   const [detailCourse, setDetailCourse] = useState(null);     // 課程詳細彈窗
+  const [conflictReq, setConflictReq] = useState(null);       // 加課衝堂時 = { course, resolve }，顯示衝堂視窗
   const [pwOpen, setPwOpen] = useState(false);                // 修改密碼彈窗
 
   // ---------- 學期 ----------
@@ -138,8 +139,23 @@ export function AppProvider({ user, onLogout, children }) {
       alert("此課程已加入課表");
       return;
     }
-    if (hasTimeConflict(course, selected) && !confirm("此課程與已選課程時間衝突，是否仍要加入？")) return;
+    // 會衝堂：跳出衝堂視窗，可以「仍要加入」、改選替代的課或取消；選完才回傳結果
+    if (hasTimeConflict(course, selected)) return new Promise(resolve => setConflictReq({ course, resolve }));
     return persistSchedule([...selected, course]);
+  }
+
+  // 衝堂視窗的選擇：choice = 要加入的課（原本那門或替代的課）；null = 取消
+  async function finishConflict(choice) {
+    const req = conflictReq;
+    if (!req) return;
+    let ok = false;
+    if (choice) {
+      if (selected.some(c => c.id === choice.id)) { alert("此課程已加入課表"); return; }
+      if (choice.id !== req.course.id && hasTimeConflict(choice, selected)) { alert("課表剛才有變動，這門課現在也會衝堂，請換一門"); return; }
+      ok = await persistSchedule([...selected, choice]);
+    }
+    setConflictReq(null);
+    req.resolve(ok);
   }
 
   // 智慧助理「整個方案加入課表」；成功回傳加入的門數，會衝堂則回傳 null
@@ -383,6 +399,7 @@ export function AppProvider({ user, onLogout, children }) {
     section, setSection, detailCourse, setDetailCourse, pwOpen, setPwOpen,
     semesters, semester, changeSemester, effectiveSemester,
     selected, addCourse, addPlan, removeCourse, clearSchedule,
+    conflictReq, finishConflict,
     favoriteIds, toggleFavorite,
     depts, changeDepts,
     searchMode, setSearchMode, term, setTerm, applySearch, showAll, page, setPage,

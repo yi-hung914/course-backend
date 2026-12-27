@@ -1118,3 +1118,26 @@ body:has(.slot-dialog[open]) { overflow:hidden; }
 .reauth-dialog input:disabled { background: #f4f4f4; color: #555; }
 .reauth-tip { font-size: .9em; color: #555; line-height: 1.6; margin-bottom: 8px; }
 .reauth-logout { width: 100%; margin-top: 8px; padding: 10px; background: none; border: 1px solid #ddd; border-radius: 6px; color: #666; cursor: pointer; }
+
+/* ===== 加課衝堂視窗（含替代方案） ===== */
+body:has(.conflict-dialog[open]) { overflow:hidden; }
+.conflict-dialog { margin:auto; border:0; border-radius:16px; width:min(600px,94vw); max-width:94vw; max-height:90dvh; padding:0; color:#284150; box-shadow:0 18px 70px #112c3840; }
+.conflict-dialog::backdrop { background:#102f3e80; }
+.cf-body { padding:20px 24px; }
+.cf-body h3 { color:#b23b3b; margin:0 0 8px; font-size:1.25rem; }
+.cf-body h4 { color:#006d5a; margin:16px 0 6px; font-size:1.05rem; }
+.cf-body p { margin:6px 0; line-height:1.6; }
+.cf-clash { margin:4px 0 0; padding:10px 14px 10px 30px; background:#fdf0f0; border-radius:10px; color:#8a2f2f; }
+.cf-note { color:#566e79; font-size:.92rem; }
+.cf-group h5 { margin:12px 0 6px; font-size:.95rem; color:#25524d; }
+.cf-group article { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:10px 12px; border:1px solid #d9e8e4; border-radius:10px; margin-bottom:8px; }
+.cf-name { font-weight:700; }
+.cf-group small { display:block; color:#566e79; line-height:1.5; }
+.cf-tags { display:flex; flex-wrap:wrap; gap:4px; margin-top:4px; }
+.cf-tags span { font-size:.78rem; background:#eff9f6; color:#006754; border-radius:6px; padding:2px 7px; }
+.cf-body button { border:none; cursor:pointer; font:inherit; border-radius:8px; padding:8px 14px; color:#25524d; background:#eff5f4; white-space:nowrap; }
+.cf-body .cf-pick { background:#007d66; color:white; }
+.cf-body button:disabled { opacity:.6; cursor:default; }
+.cf-actions { display:flex; justify-content:flex-end; gap:10px; margin-top:16px; position:sticky; bottom:-20px; background:white; padding:10px 0; }
+.cf-body .cf-force { background:#fdecec; color:#b23b3b; }
+@media (max-width:600px) { .cf-body { padding:16px; } .cf-group article { flex-direction:column; align-items:stretch; } }

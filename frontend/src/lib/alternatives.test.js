@@ -52,3 +52,9 @@ test("課名相似度：去掉概論等常見詞", () => {
   assert.equal(nameSimilarity("心理學概論", "經濟學概論"), 0);
   assert.ok(nameSimilarity("資料庫管理", "資料庫系統") > 0.3);
 });
+
+test("沒有教師資料時，不顯示「同一位老師」", () => {
+  const target = mk("a1", "休閒與生活", { teacher: "未提供" });
+  const r = findAlternatives(target, [target, mk("a2", "休閒與生活", { teacher: "未提供", time: [t(1, 3, 4)] })], { selected: [mk("x", "程式設計")], topics });
+  assert.deepEqual(r.sameCourse[0].reasons, ["同一門課的另一班"]);
+});

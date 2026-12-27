@@ -55,7 +55,12 @@ export function findAlternatives(target, all, { selected = [], taken = null, top
   const sameCourse = usable
     .filter(c => c.name === target.name)
     .slice(0, limit)
-    .map(c => ({ course: c, reasons: ["同一門課的另一班", c.teacher !== target.teacher ? `授課教師：${c.teacher}` : "同一位老師"] }));
+    .map(c => {
+      const reasons = ["同一門課的另一班"];
+      const known = t => t && t !== "未提供";   // 沒有教師資料時不比較
+      if (known(c.teacher)) reasons.push(c.teacher === target.teacher ? "同一位老師" : `授課教師：${c.teacher}`);
+      return { course: c, reasons };
+    });
 
   // 2. 相似的課（必修課不能用別的課代替）
   const requiredOnly = target.type === "core";

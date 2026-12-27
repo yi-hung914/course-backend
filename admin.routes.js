@@ -22,6 +22,7 @@
 import express from "express";
 import jwt from "jsonwebtoken";
 import { parseCourseWorkbook, buildCourses, replaceSemesterCourses } from "./lib/courseImport.js";
+import { extractCourseInfo, saveCourseInfo } from "./lib/courseInfo.js";   // 【新增】課程摘要與修課限制
 import { invalidateSemesterCache } from "./course.controller.js";
 
 const USER_PUBLIC = { id: true, email: true, username: true, role: true, createdAt: true };
@@ -290,14 +291,23 @@ export function createAdminRouter({ prisma, bcrypt }) {
     if (courses.length === 0) return fail(res, 400, "檔案裡沒有可以匯入的課程");
 
     const existingCount = await prisma.course.count({ where: { semester } });
+    const info = extractCourseInfo(parsed.rows, parsed.IDX.subjectCode, parsed.IDX.info);   // 【新增】
     const preview = {
       filename, semester, detectedSemester: parsed.detectedSemester, existingCount, ...stats,
+      infoCount: info.size,   // 有摘要或修課限制的課程數
       sample: courses.slice(0, 5).map(c => ({ code: c.code, name: c.name, teacher: c.teacher, credits: c.credits, type: c.type })),
     };
     if (dryRun) return res.json({ ok: true, dryRun: true, preview });
 
     const result = await replaceSemesterCourses(prisma, semester, courses);
     invalidateSemesterCache();
+    // 【新增】課程摘要與修課限制另外存；失敗不影響課程匯入
+    try {
+      result.infoSaved = await saveCourseInfo(prisma, semester, info);
+    } catch (e) {
+      console.error("[admin] 課程摘要儲存失敗：", e?.message || e);
+      result.infoSaved = 0;
+    }
     res.json({ ok: true, preview, result });
   }));
 

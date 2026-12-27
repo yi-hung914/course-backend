@@ -103,3 +103,28 @@ test("很多課名都有的字（例如「健康照護」）不算相似", () =>
   const r = findAlternatives(target, all, { selected: [mk("x", "統計學")] });
   assert.deepEqual(r.similar.map(x => x.course.id), ["n"]);
 });
+
+test("課名不像但課程內容相近，也會推薦", () => {
+  const im = { category: "major", deptCode: "22140", dept: "四年制資訊管理系" };
+  const target = mk("t", "Python入門", im);
+  const all = [target, mk("d", "資料科學導論", { ...im, time: [t(1, 1)] }), mk("e", "會計學原理", { ...im, time: [t(1, 2)] })];
+  const info = {
+    Ct: { summary: "學習 Python 程式語言，進行資料分析與視覺化，撰寫爬蟲程式" },
+    Cd: { summary: "以 Python 進行資料分析、資料視覺化與機器學習" },
+    Ce: { summary: "介紹會計循環、財務報表與借貸原則" },
+  };
+  const r = findAlternatives(target, all, { selected: [mk("x", "統計學")], info });
+  assert.deepEqual(r.similar.map(x => x.course.id), ["d"]);
+  assert.ok(r.similar[0].reasons.includes("課程內容相近"));
+});
+
+test("外系開的專業課：修課限制沒開放外系就不推；有開放的會標示", () => {
+  const im = { category: "major", deptCode: "22140", dept: "四年制資訊管理系", type: "core" };
+  const target = mk("t", "統計學", im);
+  const hm = { category: "major", deptCode: "21140", dept: "四年制健康事業管理系", type: "core" };
+  const all = [target, mk("a", "統計學", { ...hm, time: [t(1, 1)] }), mk("b", "統計學", { ...hm, time: [t(1, 2)] })];
+  const info = { Ca: { limit: "本系四技一般生", openToOthers: false }, Cb: { limit: "本系四技一般生、外系四技一般生", openToOthers: true } };
+  const r = findAlternatives(target, all, { selected: [mk("x", "會計")], info });
+  assert.deepEqual(r.sameCourse.map(x => x.course.id), ["b"]);
+  assert.ok(r.sameCourse[0].reasons.includes("外系開課，修課限制有開放外系"));
+});

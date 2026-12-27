@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { setAuth, setReauthHandler } from "./api.js";
 import { clearRecCache } from "./lib/assistant.js";
+import { clearCourseInfoCache } from "./lib/courseInfo.js";
 import { AppProvider, useApp } from "./AppContext.jsx";
 import LoginPage from "./components/LoginPage.jsx";
 import Navbar from "./components/Navbar.jsx";
@@ -32,6 +33,7 @@ export default function App() {
   const logout = () => {
     setAuth("", "");
     clearRecCache();
+    clearCourseInfoCache();
     setSession(null);
   };
 

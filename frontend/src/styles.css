@@ -1141,3 +1141,7 @@ body:has(.conflict-dialog[open]) { overflow:hidden; }
 .cf-actions { display:flex; justify-content:flex-end; gap:10px; margin-top:16px; position:sticky; bottom:-20px; background:white; padding:10px 0; }
 .cf-body .cf-force { background:#fdecec; color:#b23b3b; }
 @media (max-width:600px) { .cf-body { padding:16px; } .cf-group article { flex-direction:column; align-items:stretch; } }
+
+.cf-group small.cf-limit { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:420px; }
+@media (max-width:600px) { .cf-group small.cf-limit { max-width:100%; white-space:normal; } }
+.course-summary { line-height:1.7; }

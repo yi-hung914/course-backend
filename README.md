@@ -70,6 +70,10 @@ npm --prefix frontend ci
 
 ## 檢測與重現
 
+受測版本 [827edf1](https://github.com/yi-hung914/course-backend/commit/827edf169e06b4aec0c861f44df28136236ef8ce)　·　[原始碼檢測報告](docs/reports/01-source.pdf)　·　[套件弱點掃描報告](docs/reports/02-dependencies.pdf)
+
+本次檢測涵蓋原始碼與套件依賴，未執行線上網站動態掃描。
+
 在乾淨的 Git 工作區先安裝前後端套件，再逐項執行下列指令。
 
 ```sh

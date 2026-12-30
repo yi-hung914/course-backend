@@ -14,3 +14,7 @@ data/raw/
 .DS_Store
 *.backup.js
 *.backup.html
+.env.*
+!.env.example
+*.pem
+*.key

@@ -77,7 +77,7 @@ app.get("/api/admin/debug-db", requireImportSecret, (req, res) => {
 
     res.json({ ok: true, host, db });
   } catch (e) {
-    res.status(500).json({ ok: false, message: e?.message || String(e) });
+    res.status(500).json({ ok: false, message: "SERVER_ERROR" });
   }
 });
 
@@ -97,20 +97,16 @@ app.use("/api/sections", sectionRoutes);
 
 
 app.use((req, res, next) => {
-  console.log("REQ:", req.method, req.url);
+  console.log("REQ:", req.method, req.path);
   next();
 });
 app.use((err, req, res, next) => {
-  console.error("[server.js:L40] ERROR =", err);
-  console.error("[server.js:L40] STACK =", err?.stack);
+  console.error("[request]", err?.name, req.method);
 
   const status = err?.statusCode || err?.status || 500;
 
-  // 開發用：把 message 也回傳，方便你抓原因
   return res.status(status).json({
     error: status === 500 ? "INTERNAL_ERROR" : "REQUEST_ERROR",
-    message: err?.message || "unknown",
-    type: err?.type || null,
   });
 });
 
@@ -137,7 +133,7 @@ app.post("/api/admin/import/raw-courses", requireImportSecret, async (req, res) 
 });
     res.json({ ok: true, inserted: created.count });
   } catch (e) {
-    console.error(e);
+    console.error("[server]", e?.name);
     res.status(500).json({ ok: false, message: "IMPORT_FAILED" });
   }
 });
@@ -152,7 +148,7 @@ app.get("/api/admin/debug-sample-raw", requireImportSecret, async (req, res) => 
     });
     res.json({ ok: true, one });
   } catch (e) {
-    console.error(e);
+    console.error("[server]", e?.name);
     res.status(500).json({ ok: false, message: e.message });
   }
 });
@@ -163,7 +159,7 @@ app.post("/api/admin/clear/raw-courses", requireImportSecret, async (req, res) =
     const r = await prisma.rawCourse.deleteMany({});
     res.json({ ok: true, deleted: r.count });
   } catch (e) {
-    console.error(e);
+    console.error("[server]", e?.name);
     res.status(500).json({ ok: false, message: "CLEAR_FAILED" });
   }
 });
@@ -175,11 +171,10 @@ app.post("/api/admin/migrate-course", requireImportSecret, async (req, res) => {
     await migrateCourse();
     res.json({ ok: true });
   } catch (e) {
-    console.error(e);
+    console.error("[server]", e?.name);
     res.status(500).json({
       ok: false,
       message: "MIGRATE_COURSE_FAILED",
-      detail: e?.message,
     });
   }
 });
@@ -191,7 +186,7 @@ app.post("/api/admin/migrate", requireImportSecret, async (req, res) => {
   //  await runMigrate();
     res.json({ ok: true });
   } catch (e) {
-    console.error(e);
+    console.error("[server]", e?.name);
     res.status(500).json({ ok: false, message: "MIGRATE_FAILED" });
   }
 });
@@ -328,7 +323,7 @@ app.post("/api/auth/register", async (req, res) => {
 
     res.json({ ok: true, data: user });
   } catch (e) {
-    console.error(e);
+    console.error("[server]", e?.name);
     res.status(500).json({ ok: false, message: "SERVER_ERROR" });
   }
 });
@@ -368,7 +363,7 @@ app.post("/api/auth/login", async (req, res) => {
       user: { id: user.id, email: user.email, username: user.username, role: user.role || "student" },
     });
   } catch (e) {
-    console.error(e);
+    console.error("[server]", e?.name);
     res.status(500).json({ ok: false, message: "SERVER_ERROR" });
   }
 });
@@ -441,7 +436,7 @@ app.post("/api/auth/refresh", async (req, res) => {
     setRefreshCookie(res, newRefreshToken);
     res.json({ ok: true, accessToken: newAccessToken });
   } catch (e) {
-    console.error(e);
+    console.error("[server]", e?.name);
     clearRefreshCookie(res);
     res.status(500).json({ ok: false, message: "SERVER_ERROR" });
   }
@@ -461,7 +456,7 @@ app.post("/api/auth/logout", async (req, res) => {
 
     res.json({ ok: true });
   } catch (e) {
-    console.error(e);
+    console.error("[server]", e?.name);
     clearRefreshCookie(res);
     res.status(500).json({ ok: false, message: "SERVER_ERROR" });
   }
@@ -509,8 +504,8 @@ app.get("/api/courses", async (req, res) => {
       items,
     });
   } catch (e) {
-    console.error(e);
-    res.status(500).json({ ok: false, message: e?.message || "SERVER_ERROR" });
+    console.error("[server]", e?.name);
+    res.status(500).json({ ok: false, message: "SERVER_ERROR" });
   }
 });
 app.get("/api/admin/debug-counts", requireImportSecret, async (req, res) => {
@@ -521,8 +516,8 @@ app.get("/api/admin/debug-counts", requireImportSecret, async (req, res) => {
     const schedule = await prisma.schedule.count();
     res.json({ ok: true, raw, course, section, schedule });
   } catch (e) {
-    console.error(e);
-    res.status(500).json({ ok: false, message: e?.message || String(e) });
+    console.error("[server]", e?.name);
+    res.status(500).json({ ok: false, message: "SERVER_ERROR" });
   }
 });
 
@@ -534,7 +529,7 @@ app.get("/api/raw-courses", async (req, res) => {
     const items = await prisma.course.findMany({ take: 50 });
     res.json({ ok: true, items });
   } catch (e) {
-    console.error(e);
+    console.error("[server]", e?.name);
     res.status(500).json({ ok: false, message: "SERVER_ERROR" });
   }
 });
@@ -546,8 +541,7 @@ app.get("/api/planner", requireAuth, async (req, res) => {
     });
     res.json({ ok: true, data: items });
   } catch (err) {
-  console.error("[server.js:L317] ERROR =", err);
-  console.error(err?.stack);
+    console.error("[planner]", err?.name);
   return res.status(500).json({ error: "INTERNAL_ERROR" });
   }
   
@@ -571,11 +565,11 @@ const server = app.listen(PORT, () => {
 });
 
 // 【新增】啟動時確保 User 有 role 欄位，並依 ADMIN_EMAIL / ADMIN_PASSWORD 建立管理者
-ensureAdminSetup({ prisma, bcrypt }).catch(e => console.error("[admin] 初始化失敗：", e?.message || e));
+ensureAdminSetup({ prisma, bcrypt }).catch(e => console.error("[admin] 初始化失敗：", e?.name));
 // 【新增】啟動時確保收藏資料表存在
-ensureFavoriteTable(prisma).catch(e => console.error("[favorites] 建立資料表失敗：", e?.message || e));
-ensureTranscriptTable(prisma).catch(e => console.error("[transcript] 建立資料表失敗：", e?.message || e));   // 【新增】修課紀錄
-ensureCourseInfoTable(prisma).catch(e => console.error("[course-info] 建立資料表失敗：", e?.message || e));   // 【新增】課程摘要
+ensureFavoriteTable(prisma).catch(e => console.error("[favorites] 建立資料表失敗：", e?.name));
+ensureTranscriptTable(prisma).catch(e => console.error("[transcript] 建立資料表失敗：", e?.name));   // 【新增】修課紀錄
+ensureCourseInfoTable(prisma).catch(e => console.error("[course-info] 建立資料表失敗：", e?.name));   // 【新增】課程摘要
 
 process.on("SIGINT", async () => {
   await prisma.$disconnect();

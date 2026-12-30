@@ -2,10 +2,12 @@
  * 測試完整登入流程（register/login/refresh/logout）。
  * 驗證 JWT 與 refresh token 機制是否正常。
  */
-const axios = require("axios");
-const { wrapper } = require("axios-cookiejar-support");
-const tough = require("tough-cookie");
+import axios from "axios";
+import { wrapper } from "axios-cookiejar-support";
+import * as tough from "tough-cookie";
 
+const { TEST_EMAIL, TEST_PASSWORD } = process.env;
+if (!TEST_EMAIL || !TEST_PASSWORD) throw new Error("請先設定 TEST_EMAIL 和 TEST_PASSWORD");
 const baseURL = "http://localhost:3000";
 
 // ✅ Node 端模擬瀏覽器：自動保存 cookie（refresh_token）
@@ -27,10 +29,10 @@ async function sleep(ms) {
 
 async function login() {
   const r = await client.post("/api/auth/login", {
-    email: process.env.TEST_EMAIL || "test1@example.com",
-    password: process.env.TEST_PASSWORD || "123456",
+    email: TEST_EMAIL,
+    password: TEST_PASSWORD,
   });
-  console.log("\n[login]", r.status, r.data);
+  console.log("\n[login]", r.status);
   accessToken = r.data?.accessToken || null;
   if (!accessToken) throw new Error("Login failed: no accessToken");
 }
@@ -39,13 +41,13 @@ async function planner(tag) {
   const r = await client.get("/api/planner", {
     headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : {},
   });
-  console.log(`\n[planner ${tag}]`, r.status, r.data);
+  console.log(`\n[planner ${tag}]`, r.status);
   return r;
 }
 
 async function refresh() {
   const r = await client.post("/api/auth/refresh");
-  console.log("\n[refresh]", r.status, r.data);
+  console.log("\n[refresh]", r.status);
   const newToken = r.data?.accessToken;
   if (!newToken) throw new Error("Refresh failed: no accessToken");
   accessToken = newToken;
@@ -53,7 +55,7 @@ async function refresh() {
 
 async function logout() {
   const r = await client.post("/api/auth/logout");
-  console.log("\n[logout]", r.status, r.data);
+  console.log("\n[logout]", r.status);
 }
 
 async function main() {
@@ -78,7 +80,7 @@ async function main() {
 
   // 登出後 refresh 應該失敗（驗證 revoke + 清 cookie）
   const r2 = await client.post("/api/auth/refresh");
-  console.log("\n[refresh after logout] (should be 401)", r2.status, r2.data);
+  console.log("\n[refresh after logout] (should be 401)", r2.status);
 }
 
 main().catch((e) => {

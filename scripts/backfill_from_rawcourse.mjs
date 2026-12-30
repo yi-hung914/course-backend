@@ -34,7 +34,10 @@ function extractExtras(rawValue) {
     // 先嘗試 JSON
     const s = rawValue.trim();
     if (s.startsWith("{") || s.startsWith("[")) {
-      try { obj = JSON.parse(s); } catch {}
+      try { obj = JSON.parse(s); } catch {
+        // 非標準 JSON 交由下方的文字欄位解析。
+        obj = null;
+      }
     }
   }
 

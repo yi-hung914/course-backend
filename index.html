@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>NTUNHS 課程規劃助手</title>
     <style>
+        .course-details-btn { margin-left: 5px; padding: 10px 15px; background: #eee; border: none; border-radius: 6px; cursor: pointer; }
         /* ========== 基礎設定 ========== */
         * {
             margin: 0;
@@ -1321,7 +1322,7 @@
             });
 
             const text = await res.text();
-            let data = null;
+            let data;
             try { data = text ? JSON.parse(text) : null; } catch { data = { raw: text }; }
 
             if (!res.ok) {
@@ -1610,6 +1611,7 @@ function resetToFirstPageAndReload() {
         let currentPage = 1;
         const coursesPerPage = 20; // 每頁顯示20堂課
         let totalPages = 1;
+        let lastTotalFromBackend = null;
         let currentDisplayedCourses = [];
         let backendTotal = 0;       // 後端回的 total
         let backendTotalPages = 1;  // 後端回的 totalPages
@@ -2058,9 +2060,6 @@ function removeDepartment(code) {
   if (currentPage > 1) goToPage(currentPage - 1, { scrollTop: false, direction: -1 });
 }
 
-function nextPage() {
-  if (currentPage < totalPages) goToPage(currentPage + 1, { scrollTop: false, direction: +1 });
-}
 
         // ===== 篩選器功能 =====
         // 【修改】可以複選，條件分成三組，同組是「或」，組和組之間是「而且」：
@@ -2299,7 +2298,7 @@ displayCourses(filtered);
 renderBackendPagination({
   page: currentPage,
   totalPages: totalPages,
-  total: lastTotalFromBackend ?? (currentDisplayedTotal ?? 0),
+  total: lastTotalFromBackend ?? filtered.length,
 });
 }
 // ===== 統一分頁 / 重新載入入口（一定要貼）=====
@@ -2319,7 +2318,7 @@ async function goToPage(page, { scrollTop = false, direction = 0 } = {}) {
   while (true) {
     currentPage = p;
 
-    let shownCount = 0;
+    let shownCount;
     if (favoritesMode) {
       await showFavorites(term);   // 【新增】我的收藏（可用搜尋框的關鍵字再篩）
       break;
@@ -2374,6 +2373,7 @@ async function showAllCourses(page = 1) {
     totalPages = data.totalPages || data.data?.totalPages || 1;
     currentPage = data.page || data.data?.page || targetPage;
     const backendTotal = data.total ?? data.data?.total ?? 0;
+    lastTotalFromBackend = backendTotal;
 
     // 【修改】必修/年級已經交給後端篩，這裡不再自己篩
     //   （原本是後端先分頁、前端再篩，所以每頁筆數不一樣、還會出現空頁）
@@ -2428,6 +2428,7 @@ async function searchCourses(page = 1) {
     totalPages = data.totalPages || data.data?.totalPages || 1;
     currentPage = data.page || data.data?.page || targetPage;
     const backendTotal = data.total ?? data.data?.total ?? 0;
+    lastTotalFromBackend = backendTotal;
 
     // 【修改】必修/年級已經交給後端篩，這裡直接顯示
     currentDisplayedCourses = courses;
@@ -3249,7 +3250,7 @@ function nextPage() {
                     <button class="add-course-btn" ${isSelected ? 'disabled' : ''} onclick="addCourse('${course.id}')">
                         ${isSelected ? '已加入' : '加入課表'}
                     </button>
-                    <button style="margin-left: 5px; padding: 10px 15px; background: #eee; border: none; border-radius: 6px; cursor: pointer;" onclick="showCourseDetail('${course.id}')">
+                    <button class="course-details-btn" data-id="${escapeHtml(String(course.id))}" onclick="showCourseDetail(this.dataset.id)">
                         詳細
                     </button>
                 </div>
@@ -3583,7 +3584,7 @@ function nextPage() {
             
             if (creditChart) creditChart.destroy();
             
-            creditChart = new Chart(ctx, {
+            creditChart = new window.Chart(ctx, {
                 type: 'doughnut',
                 data: {
                     labels: ['專業必修', '通識必修', '專業選修', '通識選修'],
@@ -3775,7 +3776,7 @@ function nextPage() {
                 const dateText = `${now.getFullYear()}${pad2(now.getMonth() + 1)}${pad2(now.getDate())}`;
                 const filename = `擬排課表_${selectedSemester ? selectedSemester + "_" : ""}${studentId ? studentId.replace(/[^\w.@-]/g, "_") + "_" : ""}${dateText}.pdf`;
 
-                await html2pdf()
+                await window.html2pdf()
                     .set({
                         margin: [8, 8, 8, 8],                       // 單位 mm
                         filename,

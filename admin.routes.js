@@ -479,9 +479,9 @@ export async function ensureAdminSetup({ prisma, bcrypt }) {
     await prisma.user.create({
       data: { email, username: "課程管理者", role: "admin", passwordHash: await bcrypt.hash(password, 10) },
     });
-    console.log(`[admin] 已建立預設管理者帳號 ${email}`);
+    console.log("[admin] 已建立預設管理者");
   } else if (user.role !== "admin") {
     await prisma.user.update({ where: { id: user.id }, data: { role: "admin" } });
-    console.log(`[admin] 已將 ${email} 設為管理者`);
+    console.log("[admin] 已設定管理者角色");
   }
 }

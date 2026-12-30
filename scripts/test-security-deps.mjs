@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -49,7 +50,7 @@ test('Prisma loads a config through the patched merge dependency', async () => {
 
 test('Prisma schema validates and client loads without contacting a database', () => {
   const run = spawnSync(process.execPath,[path.join(path.dirname(require.resolve('prisma/package.json')),'build/index.js'),'validate'],{
-    cwd:root,encoding:'utf8',env:{...process.env,DATABASE_URL:'postgresql://test:test@127.0.0.1:1/test'},timeout:30000,
+    cwd:root,encoding:'utf8',env:{...process.env,DATABASE_URL:'postgresql://localhost:5432/validation_only'},timeout:30000,
   });
   assert.equal(run.status,0,run.stderr+run.stdout);
   assert.equal(require('@prisma/client/package.json').version,'6.19.3');
@@ -57,7 +58,7 @@ test('Prisma schema validates and client loads without contacting a database', (
 
 test('Import API rejects anonymous/student callers and previews both formats without writes', async () => {
   const oldSecret = process.env.JWT_ACCESS_SECRET;
-  process.env.JWT_ACCESS_SECRET='security-regression-test-only-secret';
+  process.env.JWT_ACCESS_SECRET=randomBytes(32).toString('hex');
   const prisma = {
     user:{findUnique:async ({where})=>({id:where.id,role:where.id==='admin'?'admin':'student'})},
     course:{count:async()=>0},

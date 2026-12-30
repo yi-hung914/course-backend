@@ -1,6 +1,27 @@
-export async function listSectionCards(req, res) {
+import prisma from "./prismaClient.js";
+
+function pickPaging(req) {
+  const positive = (v, fallback) => {
+    const n = Number(v);
+    return Number.isSafeInteger(n) && n > 0 ? n : fallback;
+  };
+  const page = Math.min(positive(req.query.page, 1), 1000000);
+  const pageSize = Math.min(positive(req.query.pageSize, 20), 100);
+  return { page, pageSize, skip: (page - 1) * pageSize, take: pageSize };
+}
+
+// 現行 Excel 匯入以起訖節次表示，單節的 start 與 end 相同。
+function isTimeConflict(a, b) {
+  return a.day === b.day && a.start <= b.end && b.start <= a.end;
+}
+
+export function listSectionCards(req, res) {
+  return querySectionCards(req, res, prisma);
+}
+
+export async function querySectionCards(req, res, prisma) {
   try {
-    const userId = getUserId(req);
+    const userId = req.userId;
     const q = String(req.query.q || "").trim();
     const { page, pageSize, skip, take } = pickPaging(req);
 
@@ -68,15 +89,9 @@ export async function listSectionCards(req, res) {
     ]);
 
     // 3) 組成前端課程卡（CourseCard）
-    const items = rows.map((sec, idx) => {
+    const items = rows.map((sec) => {
       const rawDept = sec.course.department;
       const cleanDept = String(rawDept ?? "").replace(/\s+/g, " ").trim();
-
-      // 只 debug 第一筆就好（避免洗版）
-      if (idx === 0) {
-        console.log("RAW dept =", JSON.stringify(rawDept));
-        console.log("CLEAN dept =", JSON.stringify(cleanDept));
-      }
 
       const requiredText =
         sec.course.required === true ? "必修" :
@@ -156,11 +171,10 @@ export async function listSectionCards(req, res) {
       items,
     });
   } catch (err) {
-    console.error("[SECTION-CARDS] ERROR =", err);
+    console.error("[SECTION-CARDS]", err?.name);
     return res.status(500).json({
       ok: false,
       error: "INTERNAL_ERROR",
-      message: String(err?.message || err),
     });
   }
 }

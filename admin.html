@@ -527,7 +527,7 @@
             throw new Error("連不到伺服器（雲端主機休眠時，第一次連線要等 30～50 秒，請稍後再試）");
         }
         const text = await res.text();
-        let data = null;
+        let data;
         try { data = text ? JSON.parse(text) : null; } catch { data = null; }
         if (res.status === 401 && path !== "/api/auth/login") {
             showLogin("登入已過期，請重新登入（畫面上的資料會保留）");

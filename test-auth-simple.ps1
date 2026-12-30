@@ -8,7 +8,7 @@ $session = New-Object Microsoft.PowerShell.Commands.WebRequestSession
 # 測試帳號（避免撞到舊的）
 $rand = Get-Random -Minimum 1000 -Maximum 9999
 $email = "test$rand@example.com"
-$password = "123456"
+$password = [guid]::NewGuid().ToString('N')
 $username = "tester$rand"
 
 Write-Host "== Register ==" -ForegroundColor Cyan
@@ -26,7 +26,7 @@ $registerResp = Invoke-RestMethod `
   -Body $registerBody `
   -WebSession $session
 
-$registerResp | ConvertTo-Json -Depth 5
+
 
 Write-Host "`n== Login ==" -ForegroundColor Cyan
 
@@ -42,7 +42,7 @@ $loginResp = Invoke-RestMethod `
   -Body $loginBody `
   -WebSession $session
 
-$loginResp | ConvertTo-Json -Depth 5
+
 
 if (-not $loginResp.accessToken) {
   Write-Host "❌ Login failed: no accessToken" -ForegroundColor Red

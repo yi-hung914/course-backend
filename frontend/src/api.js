@@ -64,7 +64,7 @@ export async function apiFetch(path, { method = "GET", body, signal, headers = {
     }
   }
 
-  let data = null;
+  let data;
   try { data = text ? JSON.parse(text) : null; } catch { data = { raw: text }; }
 
   if (!res.ok) {

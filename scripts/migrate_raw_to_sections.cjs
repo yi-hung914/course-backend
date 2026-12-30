@@ -131,7 +131,7 @@ async function main() {
             day,
             start,
             end,
-            location: row["上課地點"] ? String(row["上課地點"]).trim() : null,
+            location: String(raw["上課地點"] || "").trim() || null,
           },
         });
       }
@@ -143,14 +143,16 @@ async function main() {
   console.log("DONE: migrated RawCourse -> Course/Section/Schedule");
 }
 
-main()
-  .catch((e) => {
-    console.error(e);
-    process.exit(1);
-  })
-  .finally(async () => {
-    await prisma.$disconnect();
-  });
+if (require.main === module) {
+  main()
+    .catch((e) => {
+      console.error(e);
+      process.exit(1);
+    })
+    .finally(async () => {
+      await prisma.$disconnect();
+    });
+}
 module.exports = { runMigrate: main };
 
 

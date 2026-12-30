@@ -2,10 +2,12 @@
  * 將原始課程資料寫入 rawCourse 暫存表。
  * 作為資料清洗與 migrate 前的第一步。
  */
-const path = require("path");
-const fs = require("fs");
-const xlsx = require("xlsx");
-const { PrismaClient } = require("@prisma/client");
+import path from "node:path";
+import fs from "node:fs";
+import { fileURLToPath } from "node:url";
+import xlsx from "xlsx";
+import { PrismaClient } from "@prisma/client";
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 const prisma = new PrismaClient();
 
@@ -36,73 +38,35 @@ function pickKey(obj, contains) {
  */
 function parsePeriodsToRanges(periodStr) {
   if (!periodStr) return [];
-
-  let s = String(periodStr).trim();
-  if (!s) return [];
-
-  // 把一些常見字去掉
-  s = s
-    .replace(/第/g, "")
-    .replace(/節/g, "")
-    .replace(/　/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-
-  // 先用分隔符切（逗號/頓號/空白/分號）
+  const s = String(periodStr).trim().replace(/第|節/g, "");
   const parts = s.split(/[,\s、;；]+/).filter(Boolean);
-
-  const nums = new Set();
   const ranges = [];
 
-  for (const p0 of parts) {
-    const p = String(p0).trim();
-    if (!p) continue;
-
-    // range: 1-3 或 1~3
+  for (const p of parts) {
     const m = p.match(/^(\d+)\s*[-~～]\s*(\d+)$/);
     if (m) {
-      const a = Number(m[1]);
-      const b = Number(m[2]);
-      if (Number.isFinite(a) && Number.isFinite(b)) {
-        const start = Math.min(a, b);
-        const end = Math.max(a, b);
-        ranges.push({ start, end });
-        continue;
-      }
+      const a = Number(m[1]), b = Number(m[2]);
+      ranges.push({ start: Math.min(a, b), end: Math.max(a, b) });
+    } else {
+      const n = Number(p);
+      if (Number.isFinite(n)) ranges.push({ start: n, end: n });
     }
-
-    // 單一數字
-    const n = Number(p);
-    if (Number.isFinite(n)) nums.add(n);
   }
 
-  // 把離散節次合併成 range
-  if (nums.size > 0) {
-    const arr = Array.from(nums).sort((a, b) => a - b);
-    let start = arr[0];
-    let prev = arr[0];
-    for (let i = 1; i < arr.length; i++) {
-      const cur = arr[i];
-      if (cur === prev + 1) {
-        prev = cur;
-      } else {
-        ranges.push({ start, end: prev });
-        start = cur;
-        prev = cur;
-      }
-    }
-    ranges.push({ start, end: prev });
-  }
-
-  // 去重 & 排序
-  const uniq = new Map();
+  // 合併連續節次（6,7 => 6-7）
+  ranges.sort((a,b)=>a.start-b.start);
+  const merged = [];
   for (const r of ranges) {
-    if (!r || !r.start || !r.end) continue;
-    const key = `${r.start}-${r.end}`;
-    uniq.set(key, r);
+    if (merged.length === 0) merged.push({ ...r });
+    else {
+      const last = merged[merged.length - 1];
+      if (r.start <= last.end + 1) last.end = Math.max(last.end, r.end);
+      else merged.push({ ...r });
+    }
   }
-  return Array.from(uniq.values()).sort((a, b) => a.start - b.start);
+  return merged;
 }
+
 
 /**
  * 把「上課星期」轉成 1~7（如果 Excel 用文字：一/二/三... 也處理）
@@ -192,7 +156,7 @@ async function buildCourseSectionScheduleFromRaw(semester) {
 
   let courseCreated = 0;
   let sectionCreated = 0;
-  let scheduleCreated = 0;
+  let scheduleCreated = 0, scheduleUpdated = 0;
 
   // cache：避免重複查 DB
   const courseCache = new Map();   // key: subjectCode -> course
@@ -208,6 +172,7 @@ async function buildCourseSectionScheduleFromRaw(semester) {
     if (!course) {
       course = await prisma.course.findFirst({
         where: {
+          semester,
           name: meta.name,
           teacher: meta.teacher,
           credits: meta.credits,
@@ -218,6 +183,7 @@ async function buildCourseSectionScheduleFromRaw(semester) {
       if (!course) {
         course = await prisma.course.create({
           data: {
+            semester,
             name: meta.name,
             teacher: meta.teacher,
             credits: meta.credits,
@@ -254,7 +220,7 @@ async function buildCourseSectionScheduleFromRaw(semester) {
               courseId: course.id,
               code: secCode,
               rawCourseId: secRaws[0].id,
-              // quota 若你 raw 沒有，就不填
+              quota: toIntOrNull(secRaws[0].raw?.["上課人數"]) ?? 0,
             },
           });
           sectionCreated++;
@@ -281,27 +247,27 @@ async function buildCourseSectionScheduleFromRaw(semester) {
             },
           });
 
-const loc = String(row["上課地點"] || "").trim() || null;
+          const loc = String(rr.location || "").trim() || null;
 
-if (!exists) {
-  await prisma.schedule.create({
-    data: {
-      sectionId: section.id,
-      day,
-      start: rg.start,
-      end: rg.end,
-      location: loc,
-    },
-  });
-  scheduleCreated++;
-} else if (loc) {
-  // ✅ 已存在就補 location（只在有值時更新）
-  await prisma.schedule.update({
-    where: { id: exists.id },
-    data: { location: loc },
-  });
-  scheduleUpdated++;
-}
+          if (!exists) {
+            await prisma.schedule.create({
+              data: {
+                sectionId: section.id,
+                day,
+                start: rg.start,
+                end: rg.end,
+                location: loc,
+              },
+            });
+            scheduleCreated++;
+          } else if (loc) {
+            // ✅ 已存在就補 location（只在有值時更新）
+            await prisma.schedule.update({
+              where: { id: exists.id },
+              data: { location: loc },
+            });
+            scheduleUpdated++;
+          }
 
         }
       }
@@ -309,7 +275,7 @@ if (!exists) {
   }
 
   console.log(
-    `[transform] done. courseCreated=${courseCreated}, sectionCreated=${sectionCreated}, scheduleCreated=${scheduleCreated}`
+    `[transform] done. courseCreated=${courseCreated}, sectionCreated=${sectionCreated}, scheduleCreated=${scheduleCreated}, scheduleUpdated=${scheduleUpdated}`
   );
 }
 
@@ -451,36 +417,6 @@ main()
   .finally(async () => {
     await prisma.$disconnect();
   });
-function parsePeriodsToRanges(periodStr) {
-  if (!periodStr) return [];
-  const s = String(periodStr).trim().replace(/第|節/g, "");
-  const parts = s.split(/[,\s、;；]+/).filter(Boolean);
-  const ranges = [];
-
-  for (const p of parts) {
-    const m = p.match(/^(\d+)\s*[-~～]\s*(\d+)$/);
-    if (m) {
-      const a = Number(m[1]), b = Number(m[2]);
-      ranges.push({ start: Math.min(a, b), end: Math.max(a, b) });
-    } else {
-      const n = Number(p);
-      if (Number.isFinite(n)) ranges.push({ start: n, end: n });
-    }
-  }
-
-  // 合併連續節次（6,7 => 6-7）
-  ranges.sort((a,b)=>a.start-b.start);
-  const merged = [];
-  for (const r of ranges) {
-    if (merged.length === 0) merged.push({ ...r });
-    else {
-      const last = merged[merged.length - 1];
-      if (r.start <= last.end + 1) last.end = Math.max(last.end, r.end);
-      else merged.push({ ...r });
-    }
-  }
-  return merged;
-}
 
 async function transformRawToCourseSectionSchedule(semester) {
   const raws = await prisma.rawCourse.findMany({ where: { semester } });
@@ -506,11 +442,11 @@ async function transformRawToCourseSectionSchedule(semester) {
 
     // 建/找 Course（簡單去重）
     let course = await prisma.course.findFirst({
-      where: { name, teacher, credits: creditNum },
+      where: { semester, name, teacher, credits: creditNum },
       orderBy: { createdAt: "desc" },
     });
     if (!course) {
-      course = await prisma.course.create({ data: { name, teacher, credits: creditNum } });
+      course = await prisma.course.create({ data: { semester, name, teacher, credits: creditNum } });
     }
 
     // 依上課班組分 Section（沒有就 A）
@@ -528,7 +464,7 @@ async function transformRawToCourseSectionSchedule(semester) {
       });
       if (!section) {
         section = await prisma.section.create({
-          data: { courseId: course.id, code: secCode, rawCourseId: secRaws[0].id },
+          data: { courseId: course.id, code: secCode, quota: toIntOrNull(secRaws[0].raw?.["上課人數"]) ?? 0, rawCourseId: secRaws[0].id },
         });
       }
 

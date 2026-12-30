@@ -6,22 +6,7 @@
 
 ## 系統架構圖
 
-```mermaid
-flowchart LR
-    G["GitHub main"] -->|推送| A["GitHub Actions"]
-    A -->|建置並發布| P["GitHub Pages"]
-    P -->|React 與 Vite 建置檔| S["學生瀏覽器"]
-    P -->|admin.html| M["管理者瀏覽器"]
-    S -->|本機辨識| O["Tesseract.js"]
-    O -->|辨識結果供核對| S
-    S <-->|HTTPS JSON| B["Render · Node.js / Express"]
-    M <-->|HTTPS 帳號管理與 Excel 匯入| B
-    B --> R["登入驗證與角色檢查"]
-    B --> L["課程查詢、課表、收藏與修課紀錄"]
-    R --> D["Prisma Client 與 SQL"]
-    L --> D
-    D <-->|讀寫| DB[("PostgreSQL")]
-```
+![NTUNHS 課程規劃助手系統架構圖](docs/system-architecture.png)
 
 - `frontend/src/` 包含 React 介面、API 連線和課表狀態。`lib/` 內的規則式助理解析時段、關鍵字及學分，另處理衝堂替代、OCR 與選修認定。根目錄的 `index.html` 為早期版本。
 - 後端由 server.js 啟動，app.js 組裝 Express 中介層與路由。各模組職責見下表。

@@ -6,7 +6,7 @@
   "scripts": {
     "start": "node server.js",
     "check:source": "node tools/check/run.mjs",
-    "test": "node --test scripts/test-security-deps.mjs scripts/section-cards.test.mjs transcript.lookup.test.js frontend/src/lib/*.test.js",
+    "test": "node --test scripts/test-security-deps.mjs scripts/*.test.mjs transcript.lookup.test.js frontend/src/lib/*.test.js",
     "test:auth": "powershell -ExecutionPolicy Bypass -File test-auth.ps1",
     "postinstall": "prisma generate",
     "test:security-deps": "node --test scripts/test-security-deps.mjs"

@@ -20,36 +20,15 @@
  *           PUT    /api/auth/password                修改自己的密碼
  */
 import express from "express";
-import jwt from "jsonwebtoken";
+import { requireAuth } from "./auth.middleware.js";
+import { fail } from "./lib/http.js";
+export { requireAuth };
 import { parseCourseWorkbook, buildCourses, replaceSemesterCourses } from "./lib/courseImport.js";
 import { extractCourseInfo, saveCourseInfo } from "./lib/courseInfo.js";   // 【新增】課程摘要與修課限制
 import { invalidateSemesterCache } from "./course.controller.js";
 
 const USER_PUBLIC = { id: true, email: true, username: true, role: true, createdAt: true };
 const COURSE_TYPES = ["core", "elective", "general"];
-
-function getAccessSecret() {
-  return process.env.JWT_ACCESS_SECRET || process.env.JWT_SECRET || null;
-}
-
-function fail(res, status, message, extra = {}) {
-  return res.status(status).json({ ok: false, message, ...extra });
-}
-
-// 驗證 Authorization: Bearer <accessToken>，成功後 req.userId = 使用者 id
-export function requireAuth(req, res, next) {
-  const secret = getAccessSecret();
-  const [type, token] = String(req.headers.authorization || "").split(" ");
-  if (!secret || type !== "Bearer" || !token) {
-    return fail(res, 401, "請先登入", { code: "ACCESS_INVALID" });
-  }
-  try {
-    req.userId = jwt.verify(token, secret).sub;
-    next();
-  } catch {
-    return fail(res, 401, "登入已過期，請重新登入", { code: "ACCESS_INVALID" });
-  }
-}
 
 // 每次都到資料庫確認角色，管理者被取消權限後立刻生效
 function requireAdmin(prisma) {
@@ -412,7 +391,7 @@ export function createAdminRouter({ prisma, bcrypt }) {
 
   // 管理者 API 的錯誤統一回中文訊息
   router.use((err, req, res, next) => {
-    console.error("[admin] ERROR", err);
+    console.error("[admin]", err?.name);
     if (err?.type === "entity.too.large") return fail(res, 413, "檔案太大了");
     return fail(res, 500, "伺服器發生錯誤，請稍後再試");
   });

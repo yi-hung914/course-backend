@@ -1,8 +1,7 @@
 // section.routes.js
 import { Router } from "express";
 import { listSectionCards } from "./section.controller.js";
-
-import { requireAuth } from "./admin.routes.js";
+import { requireAuth } from "./auth.middleware.js";
 
 const router = Router();
 

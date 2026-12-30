@@ -1,6 +1,5 @@
 // course.controller.js
-import { PrismaClient } from "@prisma/client";
-const prisma = new PrismaClient();
+import prisma from "./prismaClient.js";
 
 // 【新增】學期設定
 //   COURSE_DATA_SEMESTER：課程資料實際從哪個學期讀（所有學期都顯示這一份）

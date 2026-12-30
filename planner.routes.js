@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { addPlannerItem, savePlanner, getPlanner } from "./planner.controller.js";
-import { requireAuth } from "./admin.routes.js";
+import { requireAuth } from "./auth.middleware.js";
 
 const router = Router();
 
@@ -11,7 +11,6 @@ router.use(requireAuth);
 router.post("/", addPlannerItem);
 
 // 【新增】讀取 / 整份儲存使用者的擬排課表
-//   這兩條會比 server.js 下面的 app.get("/api/planner", requireAuth, ...) 先被比對到
 router.get("/", getPlanner);
 router.put("/", savePlanner);
 

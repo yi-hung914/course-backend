@@ -24,9 +24,23 @@ flowchart LR
 ```
 
 - `frontend/src/` 包含 React 介面、API 連線和課表狀態。`lib/` 內的規則式助理解析時段、關鍵字及學分，另處理衝堂替代、OCR 與選修認定。根目錄的 `index.html` 為早期版本。
-- `server.js` 組裝 Express 中介層與路由。`*.routes.js` 處理 API 與身分驗證，`*.controller.js` 處理查詢和課表，`lib/courseImport.js` 解析 Excel，`lib/courseInfo.js` 提供課程摘要。
+- 後端由 server.js 啟動，app.js 組裝 Express 中介層與路由。各模組職責見下表。
 - `prisma/schema.prisma` 定義主要資料模型。部分欄位和資料表由啟動時的 SQL 建立或確認，包括管理角色、修課紀錄與課程摘要。請保留這些資料表。
 - 學生成績截圖在瀏覽器內辨識，系統會查詢課號並在確認後儲存修課資料。帳號密碼以 bcrypt 雜湊保存，API 使用 JWT，更新權杖由 HttpOnly Cookie 傳送。
+
+### 後端模組與測試
+
+| 模組 | 職責 |
+| --- | --- |
+| server.js、app.js | 啟動服務、初始化資料表、掛載路由。測試可單獨建立應用程式，避免執行正式環境初始化。 |
+| auth.routes.js、auth.controller.js | 定義帳號路由，處理註冊、登入、更新與登出。個人資料與密碼管理沿用 admin.routes.js。 |
+| auth.middleware.js、lib/session.js | 共用身分驗證、登入期限與 Cookie 管理。 |
+| course、planner、section 的 routes.js 與 controller.js | 分別負責課程、課表與班別的路由及業務邏輯。 |
+| admin.routes.js、lib/courseImport.js、lib/courseInfo.js | 管理課程與帳號、解析 Excel、儲存課程摘要。 |
+| maintenance.routes.js | 保留舊版匯入與維護介面。舊上傳器的 /api/admin/migrate 僅回覆完成通知，不會執行資料轉換。 |
+| prismaClient.js、lib/http.js | 提供共用資料庫用戶端與 HTTP 錯誤回應。 |
+
+執行 npm test 會一併執行 scripts/api-contract.test.mjs。這組測試使用本機臨時連接埠及模擬資料，核對身分驗證、舊版匯入與錯誤回應，不需設定正式資料庫。
 
 ## 本機安裝
 

@@ -8,7 +8,7 @@
    DELETE /api/favorites/:courseId  取消收藏
 ========================================================= */
 import { Router } from "express";
-import { requireAuth } from "./admin.routes.js";
+import { requireAuth } from "./auth.middleware.js";
 
 const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
 

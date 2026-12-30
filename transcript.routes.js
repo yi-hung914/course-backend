@@ -9,7 +9,7 @@
                                  成績單的課號 = 資料庫課號的前 11 碼（資料庫多了年級和班別）
 ========================================================= */
 import { Router } from "express";
-import { requireAuth } from "./admin.routes.js";
+import { requireAuth } from "./auth.middleware.js";
 
 const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
 
